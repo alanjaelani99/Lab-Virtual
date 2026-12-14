@@ -965,9 +965,25 @@
     .final-submit { position: sticky; bottom: 10px; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; margin-top: 8px; border-radius: 14px; border: 1px solid var(--border-glow); background: var(--bg-panel); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); }
     :root[data-theme="light"] .sp-pass { color: #047857; } :root[data-theme="light"] .sp-fail { color: #be123c; }
     :root[data-theme="light"] .fq-code { background: #0b1220; }
+
+    /* ===== Admin 2 halaman, reset data, dan objek bergerak ===== */
+    #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+    .admin-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .admin-tab { background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font: 700 13.5px 'Inter', sans-serif; padding: 10px 16px; cursor: pointer; }
+    .admin-tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+    .admin-card { background: rgba(6, 11, 25, 0.7); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; max-width: 520px; }
+    .admin-card h4 { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+    .admin-card p.note { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .admin-card label { display: block; margin-top: 10px; font-size: 12.5px; }
+    .btn-reset { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; padding: 4px 9px; font-size: 11.5px; }
+    .btn-reset:hover { background: rgba(244, 63, 94, 0.2); }
+    :root[data-theme="light"] .admin-card { background: #ffffff; }
+    :root[data-theme="light"] .btn-reset { color: #be123c; }
+    @media print { #fxCanvas { display: none; } }
   </style>
 </head>
 <body>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
 
   <!-- TOP NAVIGATION -->
   <header class="topbar">
@@ -1155,11 +1171,11 @@
   <main id="viewFinal" class="container hidden">
     <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
       <button class="btn btn-sm" onclick="backFromFinal()">← Kembali ke Daftar Materi</button>
-      <span class="badge-tag" style="margin:0;">FINAL TEST • LULUS JIKA NILAI ≥ 85</span>
+      <span class="badge-tag" style="margin:0;">FINAL TEST • LULUS JIKA NILAI ≥ 85 (A • B • C)</span>
     </div>
     <section class="panel" style="margin-bottom:16px;">
       <h2 style="font-size:20px; font-weight:800; margin-bottom:6px;">FINAL TEST IT NETWORK SYSTEMS ADMINISTRATION</h2>
-      <p style="font-size:13px; color:var(--muted);">Soal diambil secara acak dari seluruh materi Linux dan Windows Server yang sudah Anda kerjakan. Setiap siswa mendapat soal dan urutan jawaban yang berbeda. Jawab semua soal, lalu tekan <b>Kumpulkan Jawaban</b>. Nilai ≥ 85 dinyatakan lulus dan mendapat sertifikat. Nilai di bawah 85 wajib mengulang dengan soal yang diacak ulang.</p>
+      <p style="font-size:13px; color:var(--muted);">Soal diambil secara acak dari seluruh materi Linux dan Windows Server yang sudah Anda kerjakan. Setiap siswa mendapat soal dan urutan jawaban yang berbeda. Jawab semua soal, lalu tekan <b>Kumpulkan Jawaban</b>. Predikat kelulusan: <b>A</b> (95–100), <b>B</b> (90–94), <b>C</b> (85–89) dan mendapat sertifikat. Nilai di bawah 85 = <b>D (tidak lulus)</b> dan wajib mengulang dengan soal yang diacak ulang.</p>
     </section>
     <div id="finalQuestions"></div>
     <div id="finalActions" class="final-submit">
@@ -1189,7 +1205,7 @@
       <div class="cert-preview" id="certVisual">
         <div id="certTopTag" class="cert-top-tag">HASIL PRAKTIKUM • IT NETWORK SYSTEMS ADMINISTRATION</div>
         <div id="certHeading" class="cert-heading">NILAI PADA MATERI INI</div>
-        <div class="cert-role">IT Network Systems Administration • SMK WIKRAMA BOGOR - TJKT</div>
+        <div class="cert-role">IT Network Systems Administration • SMK TJKT</div>
 
         <div id="certGiven" style="font-size:11.5px; color:var(--muted); margin-bottom:2px;">Nilai praktikum atas nama :</div>
         <div id="certName" class="cert-student-name">-</div>
@@ -1236,7 +1252,7 @@
       </div>
 
       <div id="adminLoginGate" style="background:rgba(6,11,25,0.75); border:1px solid var(--border); border-radius:14px; padding:20px; max-width:420px;">
-        <label for="adminPinInput">Masukkan PIN Admin (Default: 12345)</label>
+        <label for="adminPinInput">Masukkan PIN Admin</label>
         <div style="display:flex; gap:8px; margin-top:8px;">
           <input type="password" id="adminPinInput" placeholder="Masukkan PIN Admin" />
           <button class="btn btn-primary" onclick="verifyAdminPin()">Masuk</button>
@@ -1244,6 +1260,11 @@
       </div>
 
       <div id="adminDashboard" class="hidden">
+        <div class="admin-tabs">
+          <button id="tabAdminRekap" class="admin-tab active" onclick="switchAdminPage('rekap')">📊 Rekap Nilai</button>
+          <button id="tabAdminSet" class="admin-tab" onclick="switchAdminPage('set')">⚙ Pengaturan Admin</button>
+        </div>
+        <div id="adminPageRekap">
         <div style="background:rgba(6,11,25,0.7); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:16px;">
           <label for="gasUrlInput">URL Web App Google Apps Script (<code>/exec</code>)</label>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
@@ -1276,7 +1297,7 @@
               <option value="D">Predikat D</option>
             </select>
           </div>
-          <button class="btn btn-sm" style="border-color:rgba(244,63,94,0.4); color:#fda4af;" onclick="clearLocalRecords()">Hapus Cache Lokal</button>
+          <button class="btn btn-sm" style="border-color:rgba(244,63,94,0.4); color:#fda4af;" onclick="resetAllData()">Reset Semua Data Siswa</button>
         </div>
 
         <div class="table-wrap">
@@ -1292,11 +1313,36 @@
                 <th>Durasi</th>
                 <th>Nilai</th>
                 <th>Status</th>
+                <th>Aksi</th>
                 <th>Sync</th>
               </tr>
             </thead>
             <tbody id="adminTableBody"></tbody>
           </table>
+        </div>
+        </div>
+
+        <div id="adminPageSet" class="hidden">
+          <div class="admin-card">
+            <h4>Ubah PIN / Password Login Admin</h4>
+            <p class="note">PIN baru dipakai untuk masuk ke Panel Admin di perangkat ini. Minimal 5 karakter.</p>
+            <label for="pinOld">PIN lama</label>
+            <input type="password" id="pinOld" autocomplete="off" />
+            <label for="pinNew">PIN baru</label>
+            <input type="password" id="pinNew" autocomplete="off" />
+            <label for="pinNew2">Ulangi PIN baru</label>
+            <input type="password" id="pinNew2" autocomplete="off" />
+            <div style="margin-top:14px;"><button class="btn btn-primary" onclick="changeAdminPin()">Simpan PIN Baru</button></div>
+            <p id="pinMsg" style="font-size:12.5px; margin-top:10px; font-weight:600;"></p>
+          </div>
+          <div class="admin-card">
+            <h4>Reset PIN ke Bawaan</h4>
+            <p class="note">Mengembalikan PIN admin menjadi <b>12345</b>. Masukkan PIN saat ini untuk konfirmasi, lalu segera ganti dengan PIN baru.</p>
+            <input type="password" id="pinResetCurrent" placeholder="PIN saat ini" autocomplete="off" />
+            <div style="margin-top:12px;"><button class="btn btn-sm btn-reset" onclick="resetAdminPin()">Reset PIN ke 12345</button></div>
+            <p id="pinResetMsg" style="font-size:12.5px; margin-top:10px; font-weight:600;"></p>
+          </div>
+          <button class="btn btn-sm" onclick="closeAdminModal()">⎋ Keluar dari Panel Admin</button>
         </div>
       </div>
     </div>
@@ -1306,6 +1352,8 @@
 
   <script>
     const ADMIN_PIN = "12345";
+    const STORAGE_ADMIN_PIN = "lab_maya_tjkt_admin_pin_v3";
+    let pinFails = 0, pinLockUntil = 0;
     const STORAGE_STUDENT = "lab_maya_tjkt_student_v3";
     const STORAGE_RESULTS = "lab_maya_tjkt_results_v3";
     const STORAGE_GAS_URL = "lab_maya_tjkt_gas_url_v3";
@@ -1315,7 +1363,7 @@
     var sheet = getOrCreateSheet();
     var lastRow = sheet.getLastRow();
     if (lastRow <= 1) {
-      return jsonResponse({ ok: true, records: [] });
+      return jsonResponse({ ok: true, records: [], resets: readResets() });
     }
     var rows = sheet.getRange(1, 1, lastRow, 12).getValues();
     var headers = rows[0];
@@ -1327,7 +1375,7 @@
       }
       records.push(obj);
     }
-    return jsonResponse({ ok: true, records: records });
+    return jsonResponse({ ok: true, records: records, resets: readResets() });
   } catch (err) {
     return jsonResponse({ ok: false, error: err.message });
   }
@@ -1344,7 +1392,23 @@ function doPost(e) {
       if (lastRow > 1) {
         sheet.deleteRows(2, lastRow - 1);
       }
+      logReset("*");
       return jsonResponse({ ok: true, cleared: true });
+    }
+
+    if (data && data.action === "delete_nis") {
+      var nisDel = String(data.nis || "");
+      var lr = sheet.getLastRow();
+      if (nisDel && lr > 1) {
+        var nisVals = sheet.getRange(2, 3, lr - 1, 1).getValues();
+        for (var k = nisVals.length - 1; k >= 0; k--) {
+          if (String(nisVals[k][0]) === nisDel) {
+            sheet.deleteRow(k + 2);
+          }
+        }
+      }
+      if (nisDel) logReset(nisDel);
+      return jsonResponse({ ok: true, deletedNis: nisDel });
     }
 
     var serial = String(data.serial || "");
@@ -1405,6 +1469,32 @@ function getOrCreateSheet() {
     }
   }
   return sh;
+}
+
+function getResetSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName("Reset_Log");
+  if (!sh) {
+    sh = ss.insertSheet("Reset_Log");
+    sh.appendRow(["nis", "epoch", "waktu"]);
+  }
+  return sh;
+}
+
+function logReset(nis) {
+  getResetSheet().appendRow([String(nis), Date.now(), new Date()]);
+}
+
+function readResets() {
+  var sh = getResetSheet();
+  var n = sh.getLastRow();
+  if (n <= 1) return [];
+  var v = sh.getRange(2, 1, n - 1, 2).getValues();
+  var out = [];
+  for (var i = 0; i < v.length; i++) {
+    out.push({ nis: String(v[i][0]), epoch: Number(v[i][1]) });
+  }
+  return out;
 }
 
 function jsonResponse(payload) {
@@ -1777,7 +1867,7 @@ function jsonResponse(payload) {
       if (finalOk) {
         p.className = "final-panel passed";
         p.innerHTML = `<div><div class="final-title">🏆 FINAL TEST — LULUS</div>
-          <p style="font-size:13px; margin-top:4px;">Nilai Final Anda <b>${nilaiOf(bf)}</b> (KKM Final ${KKM_FINAL}). Selamat, sertifikat kompetensi sudah terbit.</p></div>
+          <p style="font-size:13px; margin-top:4px;">Nilai Final Anda <b>${nilaiOf(bf)}</b> • Predikat <b>${finalLetter(nilaiOf(bf))}</b>. Selamat, sertifikat kompetensi sudah terbit.</p></div>
           <button class="btn btn-gold" onclick="openFinalCertificate()">Lihat &amp; Unduh Sertifikat</button>`;
       } else if (passed.length < total) {
         const sisa = MODULES.filter(m => !passed.includes(m)).map(m => m.title);
@@ -1790,7 +1880,7 @@ function jsonResponse(payload) {
       } else {
         p.className = "final-panel";
         p.innerHTML = `<div><div class="final-title">🏁 FINAL TEST — TERBUKA</div>
-          <p style="font-size:13px; margin-top:4px;">Semua ${total} materi sudah lulus. ${FINAL_COUNT} soal acak dari seluruh materi. Lulus jika nilai ≥ ${KKM_FINAL}.${bf ? ` Nilai terbaik Anda: <b>${nilaiOf(bf)}</b> (belum lulus, silakan ulangi).` : ""}</p></div>
+          <p style="font-size:13px; margin-top:4px;">Semua ${total} materi sudah lulus. ${FINAL_COUNT} soal acak dari seluruh materi. Predikat: A 95–100 • B 90–94 • C 85–89 • D di bawah 85 (tidak lulus).${bf ? ` Nilai terbaik Anda: <b>${nilaiOf(bf)}</b> (Predikat D, silakan ulangi).` : ""}</p></div>
           <button class="btn btn-gold" onclick="openFinal()">${bf ? "↻ Ulangi Final Test" : "Mulai Final Test"}</button>`;
       }
     }
@@ -1899,9 +1989,10 @@ function jsonResponse(payload) {
         moduleId: "FINAL",
         materi: "FINAL TEST",
         durasi: formatDuration(dur),
-        predikat: letterOf(nilai),
+        predikat: finalLetter(nilai),
         nilai,
         lulus,
+        epoch: Date.now(),
         serial: `CERT-TJKT-FINAL-${studentData.nis}-${Date.now().toString().slice(-6)}`,
         synced: false
       };
@@ -1916,8 +2007,8 @@ function jsonResponse(payload) {
       box.classList.remove("hidden");
       box.classList.toggle("fail", !lulus);
       document.getElementById("finalResultTag").textContent = lulus ? "Final Test • LULUS" : "Final Test • BELUM LULUS (wajib mengulang)";
-      document.getElementById("finalResultGrade").textContent = `Nilai Final: ${nilai}`;
-      document.getElementById("finalResultReason").textContent = `Benar ${benar} dari ${finalQs.length} soal • durasi ${formatDuration(dur)} • KKM Final ${KKM_FINAL}.` + (lulus ? " Selamat, Anda berhak atas sertifikat kompetensi." : " Silakan ulangi Final Test; soal akan diacak ulang.");
+      document.getElementById("finalResultGrade").textContent = `Nilai Final: ${nilai} • Predikat ${finalLetter(nilai)}`;
+      document.getElementById("finalResultReason").textContent = `Benar ${benar} dari ${finalQs.length} soal • durasi ${formatDuration(dur)} • KKM Final ${KKM_FINAL}.` + (lulus ? ` Predikat ${finalLetter(nilai)}: selamat, Anda berhak atas sertifikat kompetensi.` : " Predikat D (tidak lulus). Silakan ulangi Final Test; soal akan diacak ulang.");
       document.getElementById("btnFinalCert").classList.toggle("hidden", !lulus);
       document.getElementById("btnFinalRetry").classList.toggle("hidden", lulus);
       box.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1959,6 +2050,7 @@ function jsonResponse(payload) {
 
       updateStatsSummary();
       renderModules();
+      syncResetsFromSheet();
     }
 
     function updateStatsSummary() {
@@ -2268,6 +2360,9 @@ function jsonResponse(payload) {
     const KKM = 75, KKM_FINAL = 85, FINAL_COUNT = 100;
 
     function letterOf(n) { return n >= 90 ? "A" : n >= 80 ? "B" : n >= 75 ? "C" : "D"; }
+    // Predikat Final Test: A 95-100, B 90-94, C 85-89, D di bawah 85 (tidak lulus)
+    function finalLetter(n) { return n >= 95 ? "A" : n >= 90 ? "B" : n >= 85 ? "C" : "D"; }
+    function gradeLetterOf(r) { return isFinalRec(r) ? finalLetter(nilaiOf(r)) : letterOf(nilaiOf(r)); }
     function nilaiOf(r) {
       if (!r) return 0;
       const n = Number(r.nilai);
@@ -2306,6 +2401,7 @@ function jsonResponse(payload) {
         materi: mod.title,
         durasi: formatDuration(elapsedSec),
         predikat: gradeInfo.predikat,
+        epoch: Date.now(),
         nilai: gradeInfo.nilai,
         lulus: gradeInfo.lulus,
         serial,
@@ -2364,16 +2460,16 @@ function jsonResponse(payload) {
       document.getElementById("certHeading").textContent = fin ? "SERTIFIKAT KOMPETENSI IT NSA" : "NILAI PADA MATERI INI";
       document.getElementById("certGiven").textContent = fin ? "Diberikan kepada :" : "Nilai praktikum atas nama :";
       document.getElementById("certModLabel").textContent = fin ? "Dinyatakan LULUS Final Test" : "Judul Materi Praktikum yang Dikerjakan";
-      document.getElementById("certGradeLabel").textContent = fin ? `Nilai Final (KKM ${KKM_FINAL})` : `Nilai Akhir (KKM ${KKM})`;
+      document.getElementById("certGradeLabel").textContent = fin ? "Predikat Kelulusan (A ≥ 95 • B ≥ 90 • C ≥ 85)" : `Nilai Akhir (KKM ${KKM})`;
       document.getElementById("btnCertDl").textContent = fin ? "⬇ Download Sertifikat (PDF)" : "⬇ Download Nilai (PDF)";
       document.getElementById("certName").textContent = String(studentData.nama).toUpperCase();
       document.getElementById("certNis").textContent = `NIS: ${studentData.nis}`;
       document.getElementById("certModule").textContent = fin ? "FINAL TEST — Seluruh Materi IT NSA" : `${rec.materi} (${rec.os})`;
       const gb = document.getElementById("certGradeBox");
-      gb.textContent = n;
-      gb.style.fontSize = n >= 100 ? "18px" : "24px";
+      gb.textContent = fin ? finalLetter(n) : n;
+      gb.style.fontSize = (!fin && n >= 100) ? "18px" : "24px";
       const gt = document.getElementById("certGradeText");
-      gt.textContent = `Nilai ${n} • ${ok ? "LULUS" : "BELUM LULUS"}`;
+      gt.textContent = fin ? `Nilai ${n} • Predikat ${finalLetter(n)} • ${ok ? "LULUS" : "BELUM LULUS"}` : `Nilai ${n} • ${ok ? "LULUS" : "BELUM LULUS"}`;
       gt.style.color = ok ? "#34d399" : "#fb7185";
       document.getElementById("certSerial").textContent = `${fin ? "No. Sertifikat" : "No. Nilai"}: ${rec.serial}`;
       document.getElementById("certModal").classList.remove("hidden");
@@ -2526,7 +2622,7 @@ function jsonResponse(payload) {
       doc.setFontSize(14);
       doc.text(`${fin ? "NILAI FINAL" : "NILAI"}: ${nl}`, 148.5, 147, { align: "center" });
       doc.setFontSize(9);
-      doc.text(ok ? `LULUS  |  KKM ${fin ? KKM_FINAL : KKM}` : `BELUM LULUS  |  KKM ${KKM}`, 148.5, 154.5, { align: "center" });
+      doc.text(fin ? `PREDIKAT ${finalLetter(nl)}  |  ${ok ? "LULUS" : "BELUM LULUS"}` : (ok ? `LULUS  |  KKM ${KKM}` : `BELUM LULUS  |  KKM ${KKM}`), 148.5, 154.5, { align: "center" });
 
       doc.setTextColor(255, 255, 255);
       doc.setFont("helvetica", "bold");
@@ -2565,19 +2661,147 @@ function jsonResponse(payload) {
       if (!modal) return;
       modal.classList.add("hidden");
       modal.style.display = "none";
+      // kunci kembali panel admin saat ditutup
+      document.getElementById("adminDashboard").classList.add("hidden");
+      document.getElementById("adminLoginGate").classList.remove("hidden");
+      const pi = document.getElementById("adminPinInput");
+      if (pi) pi.value = "";
+      switchAdminPage("rekap");
     }
 
-    function verifyAdminPin() {
+    async function hashPin(p) {
+      try {
+        if (window.crypto && crypto.subtle) {
+          const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("labmaya-tjkt|" + p));
+          return "h:" + Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
+        }
+      } catch (err) {}
+      return "p:" + p;
+    }
+
+    async function checkPin(p) {
+      if (!p) return false;
+      const stored = localStorage.getItem(STORAGE_ADMIN_PIN);
+      if (!stored) return p === String(ADMIN_PIN);
+      return (await hashPin(p)) === stored;
+    }
+
+    async function verifyAdminPin() {
       const pinEl = document.getElementById("adminPinInput");
-      const pin = (pinEl ? pinEl.value : "").trim();
-      if (pin === String(ADMIN_PIN) || pin === "") {
+      const pin = pinEl ? pinEl.value : "";
+      if (Date.now() < pinLockUntil) {
+        showToast(`Terlalu banyak percobaan. Coba lagi ${Math.ceil((pinLockUntil - Date.now()) / 1000)} detik.`);
+        return;
+      }
+      if (await checkPin(pin)) {
+        pinFails = 0;
+        if (pinEl) pinEl.value = "";
         document.getElementById("adminLoginGate").classList.add("hidden");
         document.getElementById("adminDashboard").classList.remove("hidden");
+        switchAdminPage("rekap");
         renderAdminTable();
-        showToast("Masuk ke Panel Admin Rekap.");
+        showToast("Masuk ke Panel Admin.");
       } else {
-        showToast("PIN Admin salah. Default: 12345");
+        pinFails += 1;
+        if (pinFails >= 5) { pinLockUntil = Date.now() + 30000; pinFails = 0; }
+        showToast("PIN Admin salah.");
       }
+    }
+
+    function switchAdminPage(page) {
+      const rekap = page !== "set";
+      document.getElementById("adminPageRekap").classList.toggle("hidden", !rekap);
+      document.getElementById("adminPageSet").classList.toggle("hidden", rekap);
+      document.getElementById("tabAdminRekap").classList.toggle("active", rekap);
+      document.getElementById("tabAdminSet").classList.toggle("active", !rekap);
+    }
+
+    function setMsg(id, text, ok) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.style.color = ok ? "#34d399" : "#fb7185";
+    }
+
+    async function changeAdminPin() {
+      const o = document.getElementById("pinOld").value;
+      const n = document.getElementById("pinNew").value;
+      const n2 = document.getElementById("pinNew2").value;
+      if (!(await checkPin(o))) return setMsg("pinMsg", "PIN lama salah.", false);
+      if (n.length < 5) return setMsg("pinMsg", "PIN baru minimal 5 karakter.", false);
+      if (n !== n2) return setMsg("pinMsg", "Pengulangan PIN baru tidak sama.", false);
+      if (n === o) return setMsg("pinMsg", "PIN baru harus berbeda dari PIN lama.", false);
+      localStorage.setItem(STORAGE_ADMIN_PIN, await hashPin(n));
+      ["pinOld", "pinNew", "pinNew2"].forEach(id => { document.getElementById(id).value = ""; });
+      setMsg("pinMsg", "PIN admin berhasil diubah. Gunakan PIN baru saat masuk berikutnya.", true);
+    }
+
+    async function resetAdminPin() {
+      const cur = document.getElementById("pinResetCurrent").value;
+      if (!(await checkPin(cur))) return setMsg("pinResetMsg", "PIN saat ini salah.", false);
+      if (!confirm("Kembalikan PIN admin ke bawaan (12345)?")) return;
+      localStorage.removeItem(STORAGE_ADMIN_PIN);
+      document.getElementById("pinResetCurrent").value = "";
+      setMsg("pinResetMsg", "PIN dikembalikan ke 12345. Segera ganti dengan PIN baru.", true);
+    }
+
+    // ---- Reset data siswa ----
+    async function sendAdminAction(payload) {
+      const gasUrl = (localStorage.getItem(STORAGE_GAS_URL) || "").trim();
+      if (!gasUrl) return false;
+      try {
+        await fetch(gasUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+        return true;
+      } catch (err) { return false; }
+    }
+
+    async function resetStudentData(nis) {
+      const rows = getResults().filter(r => String(r.nis) === String(nis));
+      if (!rows.length) return;
+      const nama = rows[0].nama || nis;
+      if (!confirm(`Reset SEMUA data milik ${nama} (NIS ${nis})?\n${rows.length} catatan nilai akan dihapus` + ((localStorage.getItem(STORAGE_GAS_URL) || "").trim() ? ", termasuk di Google Spreadsheet" : "") + `. Siswa harus mengulang dari awal, termasuk Final Test.`)) return;
+      saveResults(getResults().filter(r => String(r.nis) !== String(nis)));
+      const sent = await sendAdminAction({ action: "delete_nis", nis: String(nis) });
+      renderAdminTable();
+      if (studentData) { updateStatsSummary(); renderModules(); }
+      showToast(sent ? `Data ${nama} direset (lokal + Spreadsheet).` : `Data ${nama} direset di perangkat ini.`);
+    }
+
+    async function resetAllData() {
+      if (!getResults().length) { showToast("Tidak ada data untuk direset."); return; }
+      if (!confirm("Reset SEMUA data nilai seluruh siswa? Tindakan ini tidak dapat dibatalkan" + ((localStorage.getItem(STORAGE_GAS_URL) || "").trim() ? " dan juga menghapus isi Google Spreadsheet." : "."))) return;
+      localStorage.removeItem(STORAGE_RESULTS);
+      const sent = await sendAdminAction({ action: "delete_all" });
+      renderAdminTable();
+      if (studentData) { updateStatsSummary(); renderModules(); }
+      showToast(sent ? "Semua data direset (lokal + Spreadsheet)." : "Semua data direset di perangkat ini.");
+    }
+
+    function applyRemoteResets(resets) {
+      if (!studentData || !Array.isArray(resets) || !resets.length) return false;
+      let changed = false;
+      const keep = getResults().filter(r => {
+        if (String(r.nis) !== String(studentData.nis)) return true;
+        const ep = Number(r.epoch) || 0;
+        const hit = resets.some(x => (x.nis === "*" || String(x.nis) === String(r.nis)) && Number(x.epoch) > ep);
+        if (hit) changed = true;
+        return !hit;
+      });
+      if (changed) saveResults(keep);
+      return changed;
+    }
+
+    async function syncResetsFromSheet() {
+      const gasUrl = (localStorage.getItem(STORAGE_GAS_URL) || "").trim();
+      if (!gasUrl || !studentData) return;
+      try {
+        const res = await fetch(gasUrl);
+        const data = await res.json();
+        if (data && data.ok && applyRemoteResets(data.resets)) {
+          updateStatsSummary();
+          renderModules();
+          showToast("Data nilai Anda direset oleh admin. Silakan mulai ulang dari materi pertama.");
+        }
+      } catch (err) {}
     }
 
     function saveGasUrl() {
@@ -2631,13 +2855,6 @@ function jsonResponse(payload) {
       renderAdminTable();
     }
 
-    function clearLocalRecords() {
-      localStorage.removeItem(STORAGE_RESULTS);
-      renderAdminTable();
-      if (studentData) updateStatsSummary();
-      showToast("Cache lokal dibersihkan.");
-    }
-
     function renderAdminTable() {
       const q = (document.getElementById("adminSearch").value || "").toLowerCase().trim();
       const gradeFilter = document.getElementById("adminFilterGrade").value;
@@ -2654,7 +2871,7 @@ function jsonResponse(payload) {
 
       tbody.innerHTML = "";
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--muted);">Belum ada data rekap nilai.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center; color:var(--muted);">Belum ada data rekap nilai.</td></tr>`;
         return;
       }
 
@@ -2668,9 +2885,10 @@ function jsonResponse(payload) {
           <td>${r.os || "-"}</td>
           <td>${r.materi || "-"}</td>
           <td class="mono">${r.durasi || "-"}</td>
-          <td><span class="predikat-badge p-${letterOf(nilaiOf(r))}">${nilaiOf(r)}</span></td>
+          <td><span class="predikat-badge p-${gradeLetterOf(r)}">${nilaiOf(r)} • ${gradeLetterOf(r)}</span></td>
           <td>${nilaiOf(r) >= (isFinalRec(r) ? KKM_FINAL : KKM) ? "LULUS" : "MENGULANG"}</td>
           <td>${r.synced ? "✔ Sheet" : "Lokal"}</td>
+          <td><button class="btn btn-reset" onclick="resetStudentData('${String(r.nis || "").replace(/[^A-Za-z0-9_.-]/g, "")}')">Reset Siswa</button></td>
         `;
         tbody.appendChild(tr);
       });
@@ -2726,6 +2944,66 @@ function jsonResponse(payload) {
           showCatalogView();
         }
       } catch {}
+    })();
+  </script>
+  <script>
+    // Objek bergerak: istilah dan perintah Linux & Windows melayang pelan di latar belakang
+    (function () {
+      const c = document.getElementById("fxCanvas");
+      if (!c || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+      const x = c.getContext("2d");
+      const LINUX = ["ls -la", "sudo apt update", "chmod 755 file", "systemctl status ssh", "ip a", "grep -r error /var/log", "ssh siswa@192.168.1.10", "/etc/netplan/00.yaml", "cat /etc/passwd", "ufw allow 22", "df -h", "apt install apache2", "tar -xzf backup.tgz", "ping -c 4 8.8.8.8", "hostnamectl", "iptables -L", "vsftpd", "nano /etc/hosts", "root@ubuntu:~#", "DNS • DHCP • SSH"];
+      const WIN = ["ipconfig /all", "Get-Service", "net user admin /add", "gpupdate /force", "dir C:\\", "Install-WindowsFeature DHCP", "Get-NetIPAddress", "Test-NetConnection", "Active Directory", "Group Policy", "IIS", "tasklist", "sfc /scannow", "ping -n 4 8.8.8.8", "PowerShell", "DNS Manager", "New-ADUser", "PS C:\\>", "NTFS • SMB • RDP"];
+      let W = 0, H = 0, items = [];
+      const D = Math.min(window.devicePixelRatio || 1, 2);
+
+      function make(anywhere) {
+        const lin = Math.random() < 0.5, arr = lin ? LINUX : WIN;
+        return {
+          lin, t: arr[Math.floor(Math.random() * arr.length)],
+          x: Math.random() * W, y: anywhere ? Math.random() * H : H + 30,
+          vx: (Math.random() - 0.5) * 0.25, vy: -(0.12 + Math.random() * 0.35),
+          s: 11 + Math.floor(Math.random() * 5), a: 0.2 + Math.random() * 0.22,
+          icon: Math.random() < 0.35
+        };
+      }
+      function size() {
+        W = innerWidth; H = innerHeight;
+        c.width = W * D; c.height = H * D;
+        x.setTransform(D, 0, 0, D, 0, 0);
+        const n = Math.max(8, Math.min(30, Math.floor(W * H / 36000)));
+        while (items.length < n) items.push(make(true));
+        items.length = n;
+      }
+      function chip(px, py, w, h, r) {
+        x.beginPath();
+        x.moveTo(px + r, py); x.lineTo(px + w - r, py); x.quadraticCurveTo(px + w, py, px + w, py + r);
+        x.lineTo(px + w, py + h - r); x.quadraticCurveTo(px + w, py + h, px + w - r, py + h);
+        x.lineTo(px + r, py + h); x.quadraticCurveTo(px, py + h, px, py + h - r);
+        x.lineTo(px, py + r); x.quadraticCurveTo(px, py, px + r, py); x.closePath();
+      }
+      size();
+      addEventListener("resize", size);
+      (function frame() {
+        const light = document.documentElement.getAttribute("data-theme") === "light";
+        x.clearRect(0, 0, W, H);
+        items.forEach((it, i) => {
+          it.x += it.vx; it.y += it.vy;
+          if (it.y < -30 || it.x < -260 || it.x > W + 260) items[i] = make(false);
+          const label = (it.icon ? (it.lin ? "🐧 " : "🪟 ") : "") + it.t;
+          x.font = `600 ${it.s}px ui-monospace, Menlo, Consolas, monospace`;
+          const w = x.measureText(label).width + 16, h = it.s + 10;
+          const col = it.lin ? (light ? "#047857" : "#34d399") : (light ? "#0369a1" : "#38bdf8");
+          x.globalAlpha = light ? it.a * 0.9 : it.a;
+          x.fillStyle = it.lin ? "rgba(16,185,129,0.10)" : "rgba(56,189,248,0.10)";
+          x.strokeStyle = col; x.lineWidth = 1;
+          chip(it.x, it.y, w, h, 7); x.fill(); x.stroke();
+          x.fillStyle = col; x.textBaseline = "middle";
+          x.fillText(label, it.x + 8, it.y + h / 2 + 0.5);
+        });
+        x.globalAlpha = 1;
+        requestAnimationFrame(frame);
+      })();
     })();
   </script>
 </body>
