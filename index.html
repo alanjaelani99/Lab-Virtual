@@ -935,6 +935,36 @@
     :root[data-theme="light"] [style*="color:#fbbf24"]:not(.cert-preview *):not(.term-window *) { color: #b45309 !important; }
     :root[data-theme="light"] [style*="color:#fb7185"]:not(.cert-preview *):not(.term-window *) { color: #be123c !important; }
     :root[data-theme="light"] [style*="color:#fda4af"]:not(.cert-preview *):not(.term-window *) { color: #be123c !important; }
+
+    /* ===== KKM, status materi, dan Final Test ===== */
+    .mod-card.pass { border-color: rgba(16, 185, 129, 0.8); background: linear-gradient(145deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.06)), var(--bg-card); box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.28) inset; }
+    .mod-card.fail { border-color: rgba(244, 63, 94, 0.75); background: linear-gradient(145deg, rgba(244, 63, 94, 0.18), rgba(244, 63, 94, 0.05)), var(--bg-card); }
+    .status-pill { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .sp-pass { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.5); }
+    .sp-fail { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.5); }
+    .sp-new { background: rgba(148, 163, 184, 0.14); color: var(--muted); border: 1px solid var(--border); }
+    .complete-card.fail { background: linear-gradient(135deg, rgba(244, 63, 94, 0.16), rgba(251, 191, 36, 0.10)); border-color: rgba(244, 63, 94, 0.55); }
+    .final-panel { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 0 0 18px; padding: 18px 20px; border-radius: 16px; border: 1px solid rgba(251, 191, 36, 0.5); background: linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(129, 140, 248, 0.12)); }
+    .final-panel.locked { border-color: var(--border); background: var(--bg-card); }
+    .final-panel.passed { border-color: rgba(16, 185, 129, 0.7); background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(56, 189, 248, 0.1)); }
+    .final-title { font-family: 'Orbitron', sans-serif; font-size: 17px; font-weight: 800; }
+    .final-bar { height: 8px; border-radius: 99px; background: rgba(148, 163, 184, 0.25); overflow: hidden; margin-top: 10px; max-width: 420px; }
+    .final-bar i { display: block; height: 100%; background: linear-gradient(90deg, #10b981, #38bdf8); }
+    .fq { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+    .fq-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11.5px; margin-bottom: 8px; }
+    .fq-n { font-family: 'Orbitron', sans-serif; font-weight: 800; color: var(--cyan); }
+    .fq-tag { color: var(--muted); }
+    .fq-q { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .fq-quote { margin: 6px 0; padding: 8px 12px; border-left: 3px solid var(--amber); background: rgba(251, 191, 36, 0.08); border-radius: 6px; font-size: 13.5px; }
+    .fq-code { margin: 6px 0; padding: 9px 12px; border-radius: 8px; background: #0b1220; color: #9ef7c1; font-size: 12.5px; white-space: pre-wrap; word-break: break-all; }
+    .fq-opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; margin-top: 8px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 13px; }
+    .fq-opt:hover { border-color: var(--cyan); }
+    .fq-opt.sel { border-color: var(--cyan); background: rgba(56, 189, 248, 0.12); }
+    .fq-opt input[type="radio"] { width: 18px; height: 18px; padding: 0; flex: none; margin-top: 1px; accent-color: #38bdf8; }
+    .fq-opt span { word-break: break-word; }
+    .final-submit { position: sticky; bottom: 10px; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; margin-top: 8px; border-radius: 14px; border: 1px solid var(--border-glow); background: var(--bg-panel); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35); }
+    :root[data-theme="light"] .sp-pass { color: #047857; } :root[data-theme="light"] .sp-fail { color: #be123c; }
+    :root[data-theme="light"] .fq-code { background: #0b1220; }
   </style>
 </head>
 <body>
@@ -957,7 +987,7 @@
       </div>
       <button id="btnChangeStudent" class="btn btn-sm hidden" onclick="openRegistration()">Ganti Praktikan</button>
       <button id="btnLogout" class="btn btn-sm btn-logout hidden" onclick="logoutStudent()" title="Keluar dari sesi praktikan">⎋ Logout</button>
-      <button class="btn btn-sm btn-admin" onclick="openAdminModal()">Admin</button>
+      <button class="btn btn-sm btn-admin" onclick="openAdminModal()">Admin Rekap</button>
     </div>
   </header>
 
@@ -967,7 +997,7 @@
       <div class="badge-tag">Praktikum Sistem Administrasi Jaringan • SMK WIKRAMA BOGOR</div>
       <h1 class="reg-title">SELAMAT DATANG DI LAB VIRTUAL IT-NSA</h1>
       <p class="reg-desc">
-        Lengkapi identitas terlebih dahulu. Waktu mulai pengerjaan (tanggal &amp; jam) akan tercatat otomatis dan setiap materi yang tuntas akan diterbitkan sertifikat sesuai kompetensinya dengan format PDF.
+        Lengkapi identitas terlebih dahulu. Waktu mulai pengerjaan (tanggal &amp; jam) akan tercatat otomatis dan setiap materi dinilai (KKM 75). Setelah semua materi lulus, Final Test terbuka dan sertifikat kompetensi PDF diterbitkan bagi yang lulus Final Test (nilai ≥ 85).
       </p>
 
       <form id="regForm" class="form-grid" onsubmit="handleStartLab(event)">
@@ -1034,12 +1064,12 @@
 
       <div class="stats-row">
         <div class="stat-mini">
-          <span>Materi Tuntas</span>
+          <span>Materi Lulus (KKM 75)</span>
           <strong id="statCompleted">0 / 22</strong>
         </div>
         <div class="stat-mini">
-          <span>Sertifikat Terbit</span>
-          <strong id="statCerts">0 PDF</strong>
+          <span>Rata-rata Nilai Materi</span>
+          <strong id="statCerts">-</strong>
         </div>
         <div class="stat-mini">
           <span>Status Rekap Sheet</span>
@@ -1047,6 +1077,8 @@
         </div>
       </div>
     </section>
+
+    <section id="finalPanel" class="final-panel locked"></section>
 
     <section id="moduleGrid" class="module-grid"></section>
   </main>
@@ -1070,7 +1102,7 @@
             <div id="simTimer" class="timer-val">00:00</div>
           </div>
           <div style="text-align:right;">
-            <div style="font-size:11px; color:var(--muted);">Target Cepat (Nilai A)</div>
+            <div style="font-size:11px; color:var(--muted);">Target Waktu (tanpa pengurangan)</div>
             <div id="simTargetTime" class="mono" style="font-size:13px; font-weight:700; color:#34d399;">≤ 02:00</div>
           </div>
         </div>
@@ -1084,13 +1116,14 @@
 
         <div id="simCompleteBox" class="complete-card hidden">
           <div style="font-size:11.5px; text-transform:uppercase; letter-spacing:0.8px; color:#6ee7b7; font-weight:700;">
-            Skenario Selesai • Sertifikat Siap
+            <span id="simResultTag">Skenario Selesai • Nilai Materi</span>
           </div>
-          <div style="font-size:20px; font-weight:800; margin:4px 0;" id="simResultGrade">Predikat: A</div>
+          <div style="font-size:20px; font-weight:800; margin:4px 0;" id="simResultGrade">Nilai: 100</div>
           <p id="simResultReason" style="font-size:12px; color:#cbd5e1; margin-bottom:12px;"></p>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-gold" onclick="openCertificateModal(currentModuleId)">Lihat &amp; Unduh Sertifikat PDF</button>
-            <button class="btn btn-sm" onclick="backToCatalog()">Materi Berikutnya</button>
+            <button id="btnSimNilai" class="btn btn-gold" onclick="openCertificateModal(currentModuleId)">Lihat &amp; Unduh Nilai (PDF)</button>
+            <button id="btnSimUlang" class="btn btn-primary hidden" onclick="startModule(currentModuleId)">↻ Ulangi Materi Ini (Wajib)</button>
+            <button class="btn btn-sm" onclick="backToCatalog()">Kembali ke Daftar Materi</button>
           </div>
         </div>
       </aside>
@@ -1118,25 +1151,52 @@
     </div>
   </main>
 
+  <!-- 4. FINAL TEST -->
+  <main id="viewFinal" class="container hidden">
+    <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <button class="btn btn-sm" onclick="backFromFinal()">← Kembali ke Daftar Materi</button>
+      <span class="badge-tag" style="margin:0;">FINAL TEST • LULUS JIKA NILAI ≥ 85</span>
+    </div>
+    <section class="panel" style="margin-bottom:16px;">
+      <h2 style="font-size:20px; font-weight:800; margin-bottom:6px;">FINAL TEST IT NETWORK SYSTEMS ADMINISTRATION</h2>
+      <p style="font-size:13px; color:var(--muted);">Soal diambil secara acak dari seluruh materi Linux dan Windows Server yang sudah Anda kerjakan. Setiap siswa mendapat soal dan urutan jawaban yang berbeda. Jawab semua soal, lalu tekan <b>Kumpulkan Jawaban</b>. Nilai ≥ 85 dinyatakan lulus dan mendapat sertifikat. Nilai di bawah 85 wajib mengulang dengan soal yang diacak ulang.</p>
+    </section>
+    <div id="finalQuestions"></div>
+    <div id="finalActions" class="final-submit">
+      <span id="finalAnswered" class="mono" style="font-size:13px;">0 / 0 terjawab</span>
+      <button class="btn btn-gold" onclick="submitFinal()">Kumpulkan Jawaban</button>
+    </div>
+    <section id="finalResult" class="complete-card hidden">
+      <div id="finalResultTag" style="font-size:11.5px; text-transform:uppercase; letter-spacing:0.8px; font-weight:700;">Hasil Final Test</div>
+      <div id="finalResultGrade" style="font-size:24px; font-weight:800; margin:4px 0;"></div>
+      <p id="finalResultReason" style="font-size:13px; margin-bottom:12px;"></p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btnFinalCert" class="btn btn-gold hidden" onclick="openFinalCertificate()">Lihat &amp; Unduh Sertifikat (PDF)</button>
+        <button id="btnFinalRetry" class="btn btn-primary hidden" onclick="openFinal()">↻ Ulangi Final Test (soal diacak ulang)</button>
+        <button class="btn btn-sm" onclick="backFromFinal()">Kembali ke Daftar Materi</button>
+      </div>
+    </section>
+  </main>
+
   <!-- MODAL SERTIFIKAT DIGITAL -->
   <div id="certModal" class="modal-backdrop hidden">
     <div class="cert-modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-        <h3 style="font-size:16px; font-weight:800;">Sertifikat Kelulusan Praktikum (Format PDF)</h3>
+        <h3 id="certModalTitle" style="font-size:16px; font-weight:800;">Nilai Praktikum Materi (Format PDF)</h3>
         <button class="btn btn-sm" onclick="closeCertModal()">Tutup ✕</button>
       </div>
 
       <div class="cert-preview" id="certVisual">
-        <div class="cert-top-tag">CERTIFICATE OF PRACTICAL COMPETENCY • IT NETWORK SYSTEMS ADMINISTRATION</div>
-        <div class="cert-heading">SERTIFIKATE KOMPTENSI IT NSA</div>
+        <div id="certTopTag" class="cert-top-tag">HASIL PRAKTIKUM • IT NETWORK SYSTEMS ADMINISTRATION</div>
+        <div id="certHeading" class="cert-heading">NILAI PADA MATERI INI</div>
         <div class="cert-role">IT Network Systems Administration • SMK TJKT</div>
 
-        <div style="font-size:11.5px; color:var(--muted); margin-bottom:2px;">Diberikan kepada :</div>
+        <div id="certGiven" style="font-size:11.5px; color:var(--muted); margin-bottom:2px;">Nilai praktikum atas nama :</div>
         <div id="certName" class="cert-student-name">-</div>
         <div id="certNis" class="cert-nis mono">NIS: -</div>
 
         <div class="cert-module-box">
-          <div class="cert-module-label">Judul Materi Praktikum yang Diselesaikan</div>
+          <div id="certModLabel" class="cert-module-label">Judul Materi Praktikum yang Dikerjakan</div>
           <div id="certModule" class="cert-module-title">-</div>
         </div>
 
@@ -1144,7 +1204,7 @@
           <div class="cert-grade-box">
             <div id="certGradeBox" class="cert-grade-circle">A</div>
             <div>
-              <div style="font-size:11px; color:var(--muted);">Predikat Penilaian</div>
+              <div id="certGradeLabel" style="font-size:11px; color:var(--muted);">Nilai Akhir (KKM 75)</div>
               <div id="certGradeText" style="font-size:15px; font-weight:800; color:#34d399;">Nilai A</div>
             </div>
           </div>
@@ -1159,7 +1219,7 @@
 
       <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
         <button class="btn" onclick="closeCertModal()">Kembali</button>
-        <button class="btn btn-gold" onclick="downloadCertificatePDF()">⬇ Download Sertifikat (PDF)</button>
+        <button id="btnCertDl" class="btn btn-gold" onclick="downloadCertificatePDF()">⬇ Download Nilai (PDF)</button>
       </div>
     </div>
   </div>
@@ -1230,7 +1290,8 @@
                 <th>OS</th>
                 <th>Judul Materi</th>
                 <th>Durasi</th>
-                <th>Predikat</th>
+                <th>Nilai</th>
+                <th>Status</th>
                 <th>Sync</th>
               </tr>
             </thead>
@@ -1256,7 +1317,7 @@
     if (lastRow <= 1) {
       return jsonResponse({ ok: true, records: [] });
     }
-    var rows = sheet.getRange(1, 1, lastRow, 10).getValues();
+    var rows = sheet.getRange(1, 1, lastRow, 12).getValues();
     var headers = rows[0];
     var records = [];
     for (var i = 1; i < rows.length; i++) {
@@ -1309,7 +1370,9 @@ function doPost(e) {
       String(data.durasi || ""),
       String(data.predikat || ""),
       serial,
-      String(data.waktuMulai || "")
+      String(data.waktuMulai || ""),
+      (data.nilai === undefined || data.nilai === "") ? "" : Number(data.nilai),
+      (data.lulus === true || data.lulus === "true") ? "LULUS" : (data.lulus === false || data.lulus === "false") ? "MENGULANG" : ""
     ]);
 
     return jsonResponse({ ok: true, serial: serial });
@@ -1325,7 +1388,7 @@ function getOrCreateSheet() {
   if (!sh) {
     sh = ss.insertSheet(sheetName);
   }
-  var headers = ["timestamp", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "serial", "waktuMulai"];
+  var headers = ["timestamp", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "serial", "waktuMulai", "nilai", "status"];
   if (sh.getLastRow() === 0) {
     sh.appendRow(headers);
   } else {
@@ -1613,9 +1676,18 @@ function jsonResponse(payload) {
       if (!studentData) return null;
       const list = getResults().filter(r => r.nis === studentData.nis && r.moduleId === modId);
       if (!list.length) return null;
-      const rank = { A: 4, B: 3, C: 2, D: 1 };
-      return list.sort((a, b) => (rank[b.predikat] || 0) - (rank[a.predikat] || 0))[0];
+      return list.sort((a, b) => nilaiOf(b) - nilaiOf(a))[0];
     }
+    function getBestFinal() {
+      if (!studentData) return null;
+      const list = getResults().filter(r => r.nis === studentData.nis && isFinalRec(r));
+      if (!list.length) return null;
+      return list.sort((a, b) => nilaiOf(b) - nilaiOf(a))[0];
+    }
+    function passedModules() {
+      return MODULES.filter(m => { const b = getBestResultForModule(m.id); return b && nilaiOf(b) >= KKM; });
+    }
+    function allModulesPassed() { return passedModules().length === MODULES.length; }
 
     function handleStartLab(e) {
       e.preventDefault();
@@ -1657,9 +1729,9 @@ function jsonResponse(payload) {
 
     function logoutStudent() {
       if (!studentData) return;
-      const inSim = !document.getElementById("viewSimulator").classList.contains("hidden");
+      const inSim = !document.getElementById("viewSimulator").classList.contains("hidden") || !document.getElementById("viewFinal").classList.contains("hidden");
       const msg = inSim
-        ? "Keluar dari sesi sekarang? Latihan di simulator yang belum selesai akan hilang. Sertifikat dan nilai yang sudah tersimpan tidak terhapus."
+        ? "Keluar dari sesi sekarang? Latihan atau Final Test yang belum selesai akan hilang. Nilai dan sertifikat yang sudah tersimpan tidak terhapus."
         : "Keluar dari sesi praktikan? Nilai dan sertifikat yang sudah tersimpan tidak terhapus.";
       if (!confirm(msg)) return;
 
@@ -1682,6 +1754,8 @@ function jsonResponse(payload) {
       closeAdminModal();
       document.getElementById("viewCatalog").classList.add("hidden");
       document.getElementById("viewSimulator").classList.add("hidden");
+      document.getElementById("viewFinal").classList.add("hidden");
+      finalQs = []; finalAns = {}; finalDone = false;
       document.getElementById("viewRegistration").classList.remove("hidden");
       document.getElementById("studentBadge").classList.add("hidden");
       document.getElementById("btnChangeStudent").classList.add("hidden");
@@ -1690,10 +1764,177 @@ function jsonResponse(payload) {
       showToast("Anda telah logout. Sampai jumpa!");
     }
 
+    // ================= FINAL TEST =================
+    let finalQs = [], finalAns = {}, finalStart = 0, finalDone = false, finalLastRec = null;
+
+    function renderFinalPanel() {
+      const p = document.getElementById("finalPanel");
+      if (!p || !studentData) return;
+      const passed = passedModules();
+      const total = MODULES.length;
+      const bf = getBestFinal();
+      const finalOk = bf && nilaiOf(bf) >= KKM_FINAL;
+      if (finalOk) {
+        p.className = "final-panel passed";
+        p.innerHTML = `<div><div class="final-title">🏆 FINAL TEST — LULUS</div>
+          <p style="font-size:13px; margin-top:4px;">Nilai Final Anda <b>${nilaiOf(bf)}</b> (KKM Final ${KKM_FINAL}). Selamat, sertifikat kompetensi sudah terbit.</p></div>
+          <button class="btn btn-gold" onclick="openFinalCertificate()">Lihat &amp; Unduh Sertifikat</button>`;
+      } else if (passed.length < total) {
+        const sisa = MODULES.filter(m => !passed.includes(m)).map(m => m.title);
+        p.className = "final-panel locked";
+        p.innerHTML = `<div><div class="final-title">🔒 FINAL TEST — TERKUNCI</div>
+          <p style="font-size:13px; color:var(--muted); margin-top:4px;">Terbuka setelah SEMUA materi lulus dengan nilai ≥ ${KKM}. Progres: <b>${passed.length} / ${total}</b> materi lulus.</p>
+          <p style="font-size:12px; color:var(--muted); margin-top:4px;">Belum lulus: ${escHtml(sisa.slice(0, 6).join(", "))}${sisa.length > 6 ? ` dan ${sisa.length - 6} materi lainnya` : ""}.</p>
+          <div class="final-bar"><i style="width:${Math.round(passed.length / total * 100)}%"></i></div></div>
+          <button class="btn btn-gold" disabled style="opacity:0.5; cursor:not-allowed;">🔒 Terkunci</button>`;
+      } else {
+        p.className = "final-panel";
+        p.innerHTML = `<div><div class="final-title">🏁 FINAL TEST — TERBUKA</div>
+          <p style="font-size:13px; margin-top:4px;">Semua ${total} materi sudah lulus. ${FINAL_COUNT} soal acak dari seluruh materi. Lulus jika nilai ≥ ${KKM_FINAL}.${bf ? ` Nilai terbaik Anda: <b>${nilaiOf(bf)}</b> (belum lulus, silakan ulangi).` : ""}</p></div>
+          <button class="btn btn-gold" onclick="openFinal()">${bf ? "↻ Ulangi Final Test" : "Mulai Final Test"}</button>`;
+      }
+    }
+
+    function buildFinalPool() {
+      const pool = [], sA = new Set(), sB = new Set(), sC = new Set();
+      const cmdsOS = os => [...new Set(MODULES.filter(m => m.os === os).flatMap(m => m.steps.map(s => s.cmd)))];
+      const hintsOS = os => [...new Set(MODULES.filter(m => m.os === os).flatMap(m => m.steps.map(s => s.hint)))];
+      const mk = (m, q, extra, ok, bad, mono) => ({
+        mod: m.title, os: m.os, q, quote: extra.quote || "", code: extra.code || "", mono,
+        opts: shuffleArr([{ t: ok, ok: true }, ...bad.map(t => ({ t, ok: false }))])
+      });
+      MODULES.forEach(m => {
+        const same = m.steps.map(s => s.cmd), allC = cmdsOS(m.os), allH = hintsOS(m.os);
+        const pickCmd = ans => {
+          const near = shuffleArr(same.filter(c => c !== ans));
+          const far = shuffleArr(allC.filter(c => c !== ans && !near.slice(0, 2).includes(c)));
+          return [...new Set([...near.slice(0, 2), ...far])].slice(0, 3);
+        };
+        const pickHint = ans => shuffleArr(allH.filter(h => h !== ans)).slice(0, 3);
+        m.steps.forEach((st, i) => {
+          if (!sA.has(st.hint)) {
+            sA.add(st.hint);
+            pool.push(() => mk(m, "Perintah apa yang tepat untuk tugas berikut?", { quote: st.hint }, st.cmd, pickCmd(st.cmd), true));
+          }
+          if (!sB.has(st.cmd)) {
+            sB.add(st.cmd);
+            pool.push(() => mk(m, "Apa fungsi dari perintah berikut?", { code: st.cmd }, st.hint, pickHint(st.hint), false));
+          }
+          if (i > 0) {
+            const key = m.steps[i - 1].cmd + ">" + st.cmd;
+            if (!sC.has(key)) {
+              sC.add(key);
+              pool.push(() => mk(m, "Setelah menjalankan perintah berikut, langkah berikutnya yang tepat adalah…", { code: m.steps[i - 1].cmd }, st.cmd, pickCmd(st.cmd), true));
+            }
+          }
+        });
+      });
+      return pool;
+    }
+
+    function buildFinalExam() {
+      return shuffleArr(buildFinalPool()).slice(0, FINAL_COUNT).map(f => f());
+    }
+
+    function openFinal() {
+      if (!studentData) return;
+      if (!allModulesPassed()) {
+        showToast("Final Test terkunci. Lulusi dulu semua materi dengan nilai ≥ " + KKM + ".");
+        renderFinalPanel();
+        return;
+      }
+      stopTimer();
+      finalQs = buildFinalExam();
+      finalAns = {};
+      finalDone = false;
+      finalLastRec = null;
+      finalStart = Date.now();
+      document.getElementById("viewCatalog").classList.add("hidden");
+      document.getElementById("viewSimulator").classList.add("hidden");
+      document.getElementById("viewRegistration").classList.add("hidden");
+      document.getElementById("viewFinal").classList.remove("hidden");
+      document.getElementById("finalResult").classList.add("hidden");
+      document.getElementById("finalActions").classList.remove("hidden");
+
+      document.getElementById("finalQuestions").innerHTML = finalQs.map((q, i) => `
+        <article class="fq" id="fq${i}">
+          <div class="fq-head"><span class="fq-n">SOAL ${i + 1} / ${finalQs.length}</span><span class="fq-tag">${q.os === "linux" ? "Linux" : "Windows"} • ${escHtml(q.mod)}</span></div>
+          <p class="fq-q">${escHtml(q.q)}</p>
+          ${q.quote ? `<blockquote class="fq-quote">${escHtml(q.quote)}</blockquote>` : ""}
+          ${q.code ? `<pre class="fq-code mono">${escHtml(q.code)}</pre>` : ""}
+          ${q.opts.map((o, j) => `<label class="fq-opt"><input type="radio" name="fq${i}" onchange="finalPick(${i},${j})"><span class="${q.mono ? "mono" : ""}">${escHtml(o.t)}</span></label>`).join("")}
+        </article>`).join("");
+      updateFinalCounter();
+      window.scrollTo(0, 0);
+    }
+
+    function updateFinalCounter() {
+      document.getElementById("finalAnswered").textContent = `${Object.keys(finalAns).length} / ${finalQs.length} terjawab`;
+    }
+
+    function finalPick(i, j) {
+      if (finalDone) return;
+      finalAns[i] = j;
+      document.querySelectorAll(`#fq${i} .fq-opt`).forEach((l, k) => l.classList.toggle("sel", k === j));
+      updateFinalCounter();
+    }
+
+    function submitFinal() {
+      if (finalDone || !finalQs.length) return;
+      const unanswered = finalQs.length - Object.keys(finalAns).length;
+      if (unanswered > 0 && !confirm(`${unanswered} soal belum dijawab dan dihitung salah. Kumpulkan jawaban sekarang?`)) return;
+      finalDone = true;
+      let benar = 0;
+      finalQs.forEach((q, i) => { if (finalAns[i] !== undefined && q.opts[finalAns[i]].ok) benar += 1; });
+      const nilai = Math.round(benar / finalQs.length * 100);
+      const lulus = nilai >= KKM_FINAL;
+      const dur = Math.round((Date.now() - finalStart) / 1000);
+      const record = {
+        timestamp: formatDateTime(new Date()),
+        waktuMulai: studentData.waktuMulai,
+        nama: studentData.nama,
+        nis: studentData.nis,
+        rombel: studentData.rombel,
+        os: "Final Test",
+        moduleId: "FINAL",
+        materi: "FINAL TEST",
+        durasi: formatDuration(dur),
+        predikat: letterOf(nilai),
+        nilai,
+        lulus,
+        serial: `CERT-TJKT-FINAL-${studentData.nis}-${Date.now().toString().slice(-6)}`,
+        synced: false
+      };
+      const list = getResults();
+      list.push(record);
+      saveResults(list);
+      finalLastRec = record;
+
+      document.querySelectorAll("#finalQuestions input").forEach(el => { el.disabled = true; });
+      document.getElementById("finalActions").classList.add("hidden");
+      const box = document.getElementById("finalResult");
+      box.classList.remove("hidden");
+      box.classList.toggle("fail", !lulus);
+      document.getElementById("finalResultTag").textContent = lulus ? "Final Test • LULUS" : "Final Test • BELUM LULUS (wajib mengulang)";
+      document.getElementById("finalResultGrade").textContent = `Nilai Final: ${nilai}`;
+      document.getElementById("finalResultReason").textContent = `Benar ${benar} dari ${finalQs.length} soal • durasi ${formatDuration(dur)} • KKM Final ${KKM_FINAL}.` + (lulus ? " Selamat, Anda berhak atas sertifikat kompetensi." : " Silakan ulangi Final Test; soal akan diacak ulang.");
+      document.getElementById("btnFinalCert").classList.toggle("hidden", !lulus);
+      document.getElementById("btnFinalRetry").classList.toggle("hidden", lulus);
+      box.scrollIntoView({ behavior: "smooth", block: "center" });
+      sendRecordToSheet(record);
+    }
+
+    function backFromFinal() {
+      if (!finalDone && Object.keys(finalAns).length && !confirm("Keluar dari Final Test? Jawaban yang sudah diisi akan hilang.")) return;
+      finalQs = []; finalAns = {}; finalDone = false;
+      showCatalogView();
+    }
+
     function openRegistration() {
       stopTimer();
       document.getElementById("viewCatalog").classList.add("hidden");
       document.getElementById("viewSimulator").classList.add("hidden");
+      document.getElementById("viewFinal").classList.add("hidden");
       document.getElementById("viewRegistration").classList.remove("hidden");
       if (studentData) {
         document.getElementById("inpNama").value = studentData.nama || "";
@@ -1706,6 +1947,7 @@ function jsonResponse(payload) {
       stopTimer();
       document.getElementById("viewRegistration").classList.add("hidden");
       document.getElementById("viewSimulator").classList.add("hidden");
+      document.getElementById("viewFinal").classList.add("hidden");
       document.getElementById("viewCatalog").classList.remove("hidden");
 
       document.getElementById("studentBadge").classList.remove("hidden");
@@ -1720,11 +1962,12 @@ function jsonResponse(payload) {
     }
 
     function updateStatsSummary() {
-      const doneModules = new Set(
-        getResults().filter(r => r.nis === studentData.nis).map(r => r.moduleId)
-      );
-      document.getElementById("statCompleted").textContent = `${doneModules.size} / ${MODULES.length}`;
-      document.getElementById("statCerts").textContent = `${doneModules.size} PDF`;
+      const passed = passedModules().length;
+      document.getElementById("statCompleted").textContent = `${passed} / ${MODULES.length}`;
+      const bests = MODULES.map(m => getBestResultForModule(m.id)).filter(Boolean);
+      document.getElementById("statCerts").textContent = bests.length
+        ? (bests.reduce((t, r) => t + nilaiOf(r), 0) / bests.length).toFixed(1)
+        : "-";
       const gasUrl = localStorage.getItem(STORAGE_GAS_URL) || "";
       const st = document.getElementById("statSheetStatus");
       if (gasUrl) {
@@ -1750,15 +1993,23 @@ function jsonResponse(payload) {
 
       list.forEach(mod => {
         const best = getBestResultForModule(mod.id);
+        const nilai = best ? nilaiOf(best) : null;
+        const state = !best ? "new" : nilai >= KKM ? "pass" : "fail";
         const card = document.createElement("article");
-        card.className = `mod-card ${best ? "done" : ""}`;
+        card.className = `mod-card ${state === "new" ? "" : state}`;
 
-        const badgeHtml = best
-          ? `<span class="predikat-badge p-${best.predikat}">Nilai ${best.predikat}</span>`
-          : `<span style="font-size:11px; color:var(--muted);">Belum Tuntas</span>`;
+        const badgeHtml = state === "pass"
+          ? `<span class="status-pill sp-pass">✔ LULUS • ${nilai}</span>`
+          : state === "fail"
+            ? `<span class="status-pill sp-fail">✖ ${nilai} &lt; KKM ${KKM}</span>`
+            : `<span class="status-pill sp-new">Belum dikerjakan</span>`;
 
-        const certBtnHtml = best
-          ? `<button class="btn btn-sm btn-gold" onclick="openCertificateModal('${mod.id}')">Sertifikat PDF</button>`
+        const nilaiBtnHtml = best
+          ? `<button class="btn btn-sm btn-gold" onclick="openCertificateModal('${mod.id}')">Lihat Nilai</button>`
+          : "";
+        const startLabel = state === "new" ? "Mulai Praktik" : state === "fail" ? "Ulangi Materi (Wajib)" : "Kerjakan Ulang";
+        const note = state === "fail"
+          ? `<p style="font-size:11.5px; color:#fb7185; margin-top:8px;">Nilai di bawah KKM ${KKM}. Ulangi sampai lulus.</p>`
           : "";
 
         card.innerHTML = `
@@ -1769,22 +2020,22 @@ function jsonResponse(payload) {
             </div>
             <h3 class="mod-title" style="margin-top:10px;">${mod.title}</h3>
             <p class="mod-desc">${mod.desc}</p>
+            ${note}
           </div>
           <div>
             <div class="mod-meta">
               <span>${mod.steps.length} Langkah</span>
-              <span>Target A: ≤ ${formatDuration(mod.targetSec)}</span>
+              <span>Target waktu: ≤ ${formatDuration(mod.targetSec)}</span>
             </div>
             <div class="mod-actions" style="margin-top:12px;">
-              <button class="btn btn-sm btn-primary" onclick="startModule('${mod.id}')">
-                ${best ? "Kerjakan Ulang" : "Mulai Praktik"}
-              </button>
-              ${certBtnHtml}
+              <button class="btn btn-sm btn-primary" onclick="startModule('${mod.id}')">${startLabel}</button>
+              ${nilaiBtnHtml}
             </div>
           </div>
         `;
         grid.appendChild(card);
       });
+      renderFinalPanel();
     }
 
     // Fuzzy & Semantic Command Matching
@@ -2014,39 +2265,36 @@ function jsonResponse(payload) {
       }
     }
 
-    function calculateGrade(mod, durationSec, mistakes, hints, fuzzy) {
-      const isFast = durationSec <= mod.targetSec;
-      const isModerateTime = durationSec <= mod.targetSec * 1.75;
-      const cleanCommands = mistakes === 0 && hints === 0 && fuzzy <= 1;
+    const KKM = 75, KKM_FINAL = 85, FINAL_COUNT = 100;
 
-      if (cleanCommands && isFast) {
-        return {
-          predikat: "A",
-          reason: `Tuntas sempurna, perintah tepat, dan selesai cepat (${formatDuration(durationSec)} ≤ target ${formatDuration(mod.targetSec)}).`
-        };
-      }
-      if (mistakes <= 1 && hints === 0 && isModerateTime) {
-        return {
-          predikat: "B",
-          reason: `Tuntas dengan baik (${formatDuration(durationSec)}), waktu sedikit melampaui target cepat atau ada penyesuaian minor.`
-        };
-      }
-      if (mistakes <= 3 && hints <= 2) {
-        return {
-          predikat: "C",
-          reason: `Tuntas dengan koreksi/bantuan (${mistakes} salah ketik, ${hints} bantuan, ${fuzzy} koreksi mendekati).`
-        };
-      }
+    function letterOf(n) { return n >= 90 ? "A" : n >= 80 ? "B" : n >= 75 ? "C" : "D"; }
+    function nilaiOf(r) {
+      if (!r) return 0;
+      const n = Number(r.nilai);
+      if (r.nilai !== undefined && r.nilai !== "" && r.nilai !== null && !isNaN(n)) return n;
+      return ({ A: 95, B: 85, C: 75, D: 60 })[r.predikat] || 0;
+    }
+    function isFinalRec(r) { return r && (r.moduleId === "FINAL" || r.materi === "FINAL TEST"); }
+    function escHtml(x) { return String(x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    function shuffleArr(a) { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
+
+    function calculateGrade(mod, durationSec, mistakes, hints, fuzzy) {
+      const overRatio = durationSec > mod.targetSec ? durationSec / mod.targetSec - 1 : 0;
+      const timePenalty = Math.min(20, Math.floor(overRatio * 20));
+      const fuzzyPenalty = Math.max(0, fuzzy - 1) * 2;
+      const raw = 100 - mistakes * 5 - hints * 10 - fuzzyPenalty - timePenalty;
+      const nilai = Math.max(0, Math.min(100, Math.round(raw)));
+      const lulus = nilai >= KKM;
       return {
-        predikat: "D",
-        reason: `Tuntas dengan banyak koreksi/bantuan atau durasi pengerjaan cukup panjang (${formatDuration(durationSec)}).`
+        nilai, lulus, predikat: letterOf(nilai),
+        reason: `Rincian: 100 − ${mistakes * 5} (${mistakes} salah ketik) − ${hints * 10} (${hints} bantuan) − ${fuzzyPenalty} (koreksi mendekati) − ${timePenalty} (waktu ${formatDuration(durationSec)} dari target ${formatDuration(mod.targetSec)}) = ${nilai}. KKM ${KKM}.`
       };
     }
 
     function completeCurrentModule(mod) {
       stopTimer();
       const gradeInfo = calculateGrade(mod, elapsedSec, mistakeCount, hintUsedCount, fuzzyMatchCount);
-      const serial = `CERT-TJKT-${mod.id.toUpperCase()}-${studentData.nis}-${Date.now().toString().slice(-5)}`;
+      const serial = `NILAI-TJKT-${mod.id.toUpperCase()}-${studentData.nis}-${Date.now().toString().slice(-5)}`;
       const record = {
         timestamp: formatDateTime(new Date()),
         waktuMulai: studentData.waktuMulai,
@@ -2058,6 +2306,8 @@ function jsonResponse(payload) {
         materi: mod.title,
         durasi: formatDuration(elapsedSec),
         predikat: gradeInfo.predikat,
+        nilai: gradeInfo.nilai,
+        lulus: gradeInfo.lulus,
         serial,
         synced: false
       };
@@ -2066,12 +2316,18 @@ function jsonResponse(payload) {
       list.push(record);
       saveResults(list);
 
-      appendTermLine(`★ Materi "${mod.title}" selesai! Predikat Nilai: ${gradeInfo.predikat}. Sertifikat PDF telah dibuat.`, "line-ok");
+      appendTermLine(gradeInfo.lulus
+        ? `★ Materi "${mod.title}" selesai! Nilai ${gradeInfo.nilai} — LULUS (KKM ${KKM}).`
+        : `✗ Materi "${mod.title}" selesai, tetapi nilai ${gradeInfo.nilai} di bawah KKM ${KKM}. Anda wajib mengulang materi ini.`, gradeInfo.lulus ? "line-ok" : "line-err");
 
       const box = document.getElementById("simCompleteBox");
       box.classList.remove("hidden");
-      document.getElementById("simResultGrade").textContent = `Predikat Nilai: ${gradeInfo.predikat}`;
+      box.classList.toggle("fail", !gradeInfo.lulus);
+      document.getElementById("simResultTag").textContent = gradeInfo.lulus ? "Skenario Selesai • LULUS" : "Skenario Selesai • BELUM LULUS (wajib mengulang)";
+      document.getElementById("simResultGrade").textContent = `Nilai: ${gradeInfo.nilai} (${gradeInfo.lulus ? "Lulus" : "Di bawah KKM " + KKM})`;
       document.getElementById("simResultReason").textContent = gradeInfo.reason;
+      document.getElementById("btnSimNilai").classList.toggle("hidden", !gradeInfo.lulus);
+      document.getElementById("btnSimUlang").classList.toggle("hidden", gradeInfo.lulus);
 
       sendRecordToSheet(record);
     }
@@ -2098,20 +2354,45 @@ function jsonResponse(payload) {
     // Certificate Modal & PDF Download
     let activeCertRecord = null;
 
+    function fillCertModal(mode, rec) {
+      const fin = mode === "final";
+      const n = nilaiOf(rec);
+      const ok = n >= (fin ? KKM_FINAL : KKM);
+      activeCertRecord = rec;
+      document.getElementById("certModalTitle").textContent = fin ? "Sertifikat Kompetensi (Format PDF)" : "Nilai Praktikum Materi (Format PDF)";
+      document.getElementById("certTopTag").textContent = fin ? "CERTIFICATE OF PRACTICAL COMPETENCY • IT NETWORK SYSTEMS ADMINISTRATION" : "HASIL PRAKTIKUM • IT NETWORK SYSTEMS ADMINISTRATION";
+      document.getElementById("certHeading").textContent = fin ? "SERTIFIKAT KOMPETENSI IT NSA" : "NILAI PADA MATERI INI";
+      document.getElementById("certGiven").textContent = fin ? "Diberikan kepada :" : "Nilai praktikum atas nama :";
+      document.getElementById("certModLabel").textContent = fin ? "Dinyatakan LULUS Final Test" : "Judul Materi Praktikum yang Dikerjakan";
+      document.getElementById("certGradeLabel").textContent = fin ? `Nilai Final (KKM ${KKM_FINAL})` : `Nilai Akhir (KKM ${KKM})`;
+      document.getElementById("btnCertDl").textContent = fin ? "⬇ Download Sertifikat (PDF)" : "⬇ Download Nilai (PDF)";
+      document.getElementById("certName").textContent = String(studentData.nama).toUpperCase();
+      document.getElementById("certNis").textContent = `NIS: ${studentData.nis}`;
+      document.getElementById("certModule").textContent = fin ? "FINAL TEST — Seluruh Materi IT NSA" : `${rec.materi} (${rec.os})`;
+      const gb = document.getElementById("certGradeBox");
+      gb.textContent = n;
+      gb.style.fontSize = n >= 100 ? "18px" : "24px";
+      const gt = document.getElementById("certGradeText");
+      gt.textContent = `Nilai ${n} • ${ok ? "LULUS" : "BELUM LULUS"}`;
+      gt.style.color = ok ? "#34d399" : "#fb7185";
+      document.getElementById("certSerial").textContent = `${fin ? "No. Sertifikat" : "No. Nilai"}: ${rec.serial}`;
+      document.getElementById("certModal").classList.remove("hidden");
+    }
+
     function openCertificateModal(modId) {
       const best = getBestResultForModule(modId);
       const mod = MODULES.find(m => m.id === modId);
       if (!best || !mod || !studentData) return;
+      fillCertModal("modul", best);
+    }
 
-      activeCertRecord = best;
-      document.getElementById("certName").textContent = String(studentData.nama).toUpperCase();
-      document.getElementById("certNis").textContent = `NIS: ${studentData.nis}`;
-      document.getElementById("certModule").textContent = `${mod.title} (${best.os})`;
-      document.getElementById("certGradeBox").textContent = best.predikat;
-      document.getElementById("certGradeText").textContent = `Predikat Nilai ${best.predikat}`;
-      document.getElementById("certSerial").textContent = `No. Sertifikat: ${best.serial}`;
-
-      document.getElementById("certModal").classList.remove("hidden");
+    function openFinalCertificate() {
+      const bf = getBestFinal();
+      if (!bf || nilaiOf(bf) < KKM_FINAL || !studentData) {
+        showToast("Sertifikat tersedia setelah lulus Final Test (nilai ≥ " + KKM_FINAL + ").");
+        return;
+      }
+      fillCertModal("final", bf);
     }
 
     function closeCertModal() {
@@ -2188,6 +2469,9 @@ function jsonResponse(payload) {
       const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
 
       drawNetworkMotifPDF(doc);
+      const fin = activeCertRecord.moduleId === "FINAL";
+      const nl = nilaiOf(activeCertRecord);
+      const ok = nl >= (fin ? KKM_FINAL : KKM);
 
       doc.setDrawColor(56, 189, 248);
       doc.setLineWidth(1.5);
@@ -2204,12 +2488,12 @@ function jsonResponse(payload) {
 
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(25);
-      doc.text("SERTIFIKATE KOMPTENSI IT NSA", 148.5, 45, { align: "center" });
+      doc.text(fin ? "SERTIFIKAT KOMPETENSI IT NSA" : "NILAI PADA MATERI INI", 148.5, 45, { align: "center" });
 
       doc.setTextColor(203, 213, 225);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(11.5);
-      doc.text("Diberikan kepada :", 148.5, 62, { align: "center" });
+      doc.text(fin ? "Diberikan kepada :" : "Nilai praktikum atas nama :", 148.5, 62, { align: "center" });
 
       doc.setTextColor(255, 255, 255);
       doc.setFont("helvetica", "bold");
@@ -2229,18 +2513,20 @@ function jsonResponse(payload) {
       doc.setTextColor(148, 163, 184);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(9);
-      doc.text("JUDUL MATERI PRAKTIKUM", 148.5, 109, { align: "center" });
+      doc.text(fin ? "DINYATAKAN LULUS FINAL TEST" : "JUDUL MATERI PRAKTIKUM", 148.5, 109, { align: "center" });
 
       doc.setTextColor(248, 250, 252);
       doc.setFontSize(16);
-      doc.text(String(activeCertRecord.materi), 148.5, 120, { align: "center" });
+      doc.text(fin ? "FINAL TEST - Seluruh Materi IT NSA" : String(activeCertRecord.materi), 148.5, 120, { align: "center" });
 
-      doc.setFillColor(16, 185, 129);
-      doc.roundedRect(123.5, 137, 50, 22, 4, 4, "F");
+      if (ok) doc.setFillColor(16, 185, 129); else doc.setFillColor(244, 63, 94);
+      doc.roundedRect(111.5, 137, 74, 22, 4, 4, "F");
       doc.setTextColor(6, 12, 28);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(14);
-      doc.text(`NILAI: ${activeCertRecord.predikat}`, 148.5, 151, { align: "center" });
+      doc.text(`${fin ? "NILAI FINAL" : "NILAI"}: ${nl}`, 148.5, 147, { align: "center" });
+      doc.setFontSize(9);
+      doc.text(ok ? `LULUS  |  KKM ${fin ? KKM_FINAL : KKM}` : `BELUM LULUS  |  KKM ${KKM}`, 148.5, 154.5, { align: "center" });
 
       doc.setTextColor(255, 255, 255);
       doc.setFont("helvetica", "bold");
@@ -2254,8 +2540,8 @@ function jsonResponse(payload) {
 
       const safeName = String(activeCertRecord.nama).replace(/[^a-zA-Z0-9_-]/g, "_");
       const safeMod = String(activeCertRecord.materi).replace(/[^a-zA-Z0-9_-]/g, "_");
-      doc.save(`Sertifikat_${safeName}_${safeMod}_${activeCertRecord.predikat}.pdf`);
-      showToast("Sertifikat PDF berhasil diunduh.");
+      doc.save(`${fin ? "Sertifikat" : "Nilai"}_${safeName}_${safeMod}_${nl}.pdf`);
+      showToast(fin ? "Sertifikat PDF berhasil diunduh." : "Nilai PDF berhasil diunduh.");
     }
 
     // Admin Modal Logic
@@ -2321,7 +2607,7 @@ function jsonResponse(payload) {
           data.records.forEach(r => bySerial.set(r.serial || `${r.nis}-${r.materi}-${r.timestamp}`, { ...r, synced: true }));
           local.forEach(r => {
             const key = r.serial || `${r.nis}-${r.materi}-${r.timestamp}`;
-            if (!bySerial.has(key)) bySerial.set(key, r);
+            bySerial.set(key, bySerial.has(key) ? { ...bySerial.get(key), ...r, synced: true } : r);
           });
           saveResults(Array.from(bySerial.values()));
           renderAdminTable();
@@ -2368,7 +2654,7 @@ function jsonResponse(payload) {
 
       tbody.innerHTML = "";
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--muted);">Belum ada data rekap nilai.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--muted);">Belum ada data rekap nilai.</td></tr>`;
         return;
       }
 
@@ -2382,7 +2668,8 @@ function jsonResponse(payload) {
           <td>${r.os || "-"}</td>
           <td>${r.materi || "-"}</td>
           <td class="mono">${r.durasi || "-"}</td>
-          <td><span class="predikat-badge p-${r.predikat || "C"}">${r.predikat || "-"}</span></td>
+          <td><span class="predikat-badge p-${letterOf(nilaiOf(r))}">${nilaiOf(r)}</span></td>
+          <td>${nilaiOf(r) >= (isFinalRec(r) ? KKM_FINAL : KKM) ? "LULUS" : "MENGULANG"}</td>
           <td>${r.synced ? "✔ Sheet" : "Lokal"}</td>
         `;
         tbody.appendChild(tr);
@@ -2395,7 +2682,7 @@ function jsonResponse(payload) {
         showToast("Tidak ada data untuk diekspor.");
         return;
       }
-      const headers = ["timestamp", "waktuMulai", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "serial"];
+      const headers = ["timestamp", "waktuMulai", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "nilai", "lulus", "serial"];
       const csvLines = [
         headers.join(","),
         ...rows.map(r => headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))
