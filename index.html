@@ -980,6 +980,15 @@
     :root[data-theme="light"] .admin-card { background: #ffffff; }
     :root[data-theme="light"] .btn-reset { color: #be123c; }
     @media print { #fxCanvas { display: none; } }
+
+    .os-btn.active.cisco { background: linear-gradient(135deg, #0d9488, #0891b2); color: #fff; box-shadow: 0 4px 16px rgba(13, 148, 136, 0.35); }
+    .os-btn.active.mikrotik { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff; box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35); }
+    .os-switch { flex-wrap: wrap; }
+    .lvl { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+    .lvl1 { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .lvl2 { background: rgba(251, 191, 36, 0.18); color: #fbbf24; }
+    .lvl3 { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+    :root[data-theme="light"] .lvl1 { color: #047857; } :root[data-theme="light"] .lvl2 { color: #b45309; } :root[data-theme="light"] .lvl3 { color: #be123c; }
   </style>
 </head>
 <body>
@@ -1068,14 +1077,7 @@
         <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">
           Mulai Sesi: <span id="sessionStartLabel" class="mono" style="color:var(--cyan);"></span> • Rombel: <span id="sessionRombelLabel" style="color:#e2e8f0; font-weight:600;"></span>
         </div>
-        <div class="os-switch">
-          <button id="tabLinux" class="os-btn linux active" onclick="switchOS('linux')">
-            <span>🐧</span> Linux Server (14 Materi)
-          </button>
-          <button id="tabWindows" class="os-btn windows" onclick="switchOS('windows')">
-            <span>🪟</span> Windows Server (8 Materi)
-          </button>
-        </div>
+        <div id="osTabs" class="os-switch" style="flex-wrap:wrap; max-width:100%;"></div>
       </div>
 
       <div class="stats-row">
@@ -1096,6 +1098,7 @@
 
     <section id="finalPanel" class="final-panel locked"></section>
 
+    <div id="groupInfo" style="font-size:13px; color:var(--muted); margin:0 0 12px;"></div>
     <section id="moduleGrid" class="module-grid"></section>
   </main>
 
@@ -1175,7 +1178,7 @@
     </div>
     <section class="panel" style="margin-bottom:16px;">
       <h2 style="font-size:20px; font-weight:800; margin-bottom:6px;">FINAL TEST IT NETWORK SYSTEMS ADMINISTRATION</h2>
-      <p style="font-size:13px; color:var(--muted);">Soal diambil secara acak dari seluruh materi Linux dan Windows Server yang sudah Anda kerjakan. Setiap siswa mendapat soal dan urutan jawaban yang berbeda. Jawab semua soal, lalu tekan <b>Kumpulkan Jawaban</b>. Predikat kelulusan: <b>A</b> (95–100), <b>B</b> (90–94), <b>C</b> (85–89) dan mendapat sertifikat. Nilai di bawah 85 = <b>D (tidak lulus)</b> dan wajib mengulang dengan soal yang diacak ulang.</p>
+      <p style="font-size:13px; color:var(--muted);">Soal diambil secara acak dari seluruh materi (Linux, Windows Server, Cisco Packet Tracer, dan MikroTik) yang sudah Anda kerjakan. Setiap siswa mendapat soal dan urutan jawaban yang berbeda. Jawab semua soal, lalu tekan <b>Kumpulkan Jawaban</b>. Predikat kelulusan: <b>A</b> (95–100), <b>B</b> (90–94), <b>C</b> (85–89) dan mendapat sertifikat. Nilai di bawah 85 = <b>D (tidak lulus)</b> dan wajib mengulang dengan soal yang diacak ulang.</p>
     </section>
     <div id="finalQuestions"></div>
     <div id="finalActions" class="final-submit">
@@ -1628,7 +1631,7 @@ function jsonResponse(payload) {
         ]
       },
       {
-        id: "lnx-14", os: "linux", num: "14", title: "Perintah dsaar liux", targetSec: 100,
+        id: "lnx-14", os: "linux", num: "14", title: "Perintah Dasar Linux", targetSec: 100,
         desc: "Penguasaan perintah dasar Linux: navigasi direktori, daftar isi berkas, dan identitas sistem.",
         steps: [
           { cmd: "pwd", hint: "Tampilkan direktori kerja aktif saat ini." },
@@ -1667,7 +1670,7 @@ function jsonResponse(payload) {
         ]
       },
       {
-        id: "win-04", os: "windows", num: "04", title: "Acitve direktory", targetSec: 135,
+        id: "win-04", os: "windows", num: "04", title: "Active Directory", targetSec: 135,
         desc: "Instalasi peran Active Directory Domain Services (AD DS) dan pembuatan domain.",
         steps: [
           { cmd: "Install-WindowsFeature AD-Domain-Services -IncludeManagementTools", hint: "Instal peran AD-Domain-Services." },
@@ -1710,8 +1713,62 @@ function jsonResponse(payload) {
           { cmd: "New-ADUser -Name 'Siswa Praktik'", hint: "Buat akun pengguna baru di Active Directory dengan New-ADUser." },
           { cmd: "Get-ADUser -Filter *", hint: "Tampilkan daftar pengguna pada Active Directory." }
         ]
+      },
+      {
+        id: "cis-01", os: "cisco", num: "01", title: "Konfigurasi Dasar Router Cisco (Packet Tracer)", targetSec: 180,
+        desc: "Standar 10 tahap konfigurasi router di Cisco Packet Tracer: mode privileged, hostname, enable secret, IP interface, static route, sampai menyimpan konfigurasi. Singkatan IOS seperti conf t dan int g0/0 diterima.",
+        steps: [
+          { cmd: "enable", pr: "Router>", hint: "Tahap 1: masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", pr: "Router#", hint: "Tahap 2: masuk ke mode konfigurasi global (conf t juga diterima)." },
+          { cmd: "hostname R1", pr: "Router(config)#", hint: "Tahap 3: beri nama perangkat menjadi R1." },
+          { cmd: "enable secret tjkt123", pr: "R1(config)#", hint: "Tahap 4: amankan mode privileged dengan password terenkripsi tjkt123." },
+          { cmd: "interface gigabitEthernet0/0", pr: "R1(config)#", hint: "Tahap 5: pilih interface GigabitEthernet0/0 yang menghadap LAN (boleh int g0/0)." },
+          { cmd: "ip address 192.168.10.1 255.255.255.0", pr: "R1(config-if)#", hint: "Tahap 6: beri alamat IP 192.168.10.1 dengan subnet mask 255.255.255.0." },
+          { cmd: "no shutdown", pr: "R1(config-if)#", hint: "Tahap 7: aktifkan interface agar statusnya up." },
+          { cmd: "exit", pr: "R1(config-if)#", hint: "Tahap 8: keluar dari mode interface kembali ke konfigurasi global." },
+          { cmd: "ip route 192.168.20.0 255.255.255.0 192.168.100.2", pr: "R1(config)#", hint: "Tahap 9: buat static route ke jaringan 192.168.20.0/24 lewat next-hop 192.168.100.2." },
+          { cmd: "do write memory", pr: "R1(config)#", hint: "Tahap 10: simpan konfigurasi ke NVRAM (do copy running-config startup-config juga benar)." }
+        ]
+      },
+      {
+        id: "mkt-01", os: "mikrotik", num: "01", title: "Pengujian Konfigurasi Dasar MikroTik", targetSec: 100,
+        desc: "Lima tahap konfigurasi dan pengujian router MikroTik RouterOS: IP LAN, DHCP client WAN, NAT masquerade, DNS, dan uji ping internet.",
+        steps: [
+          { cmd: "/ip address add address=192.168.10.1/24 interface=ether2", hint: "Tahap 1: beri IP 192.168.10.1/24 pada interface LAN ether2." },
+          { cmd: "/ip dhcp-client add interface=ether1 disable=no", hint: "Tahap 2: aktifkan DHCP client pada ether1 (sisi ISP/WAN)." },
+          { cmd: "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade", hint: "Tahap 3: buat NAT masquerade agar jaringan LAN dapat keluar ke internet." },
+          { cmd: "/ip dns set servers=8.8.8.8 allow-remote-requests=yes", hint: "Tahap 4: atur DNS server 8.8.8.8 dan izinkan permintaan DNS dari client." },
+          { cmd: "/ping google.com count=4", hint: "Tahap 5 (pengujian): uji koneksi internet dan DNS dengan ping google.com." }
+        ]
       }
     ];
+
+    // ===== Pengelompokan modul, urutan tingkat kesukaran, dan penomoran sub-modul =====
+    const GROUPS = [
+      { id: "linux", no: 1, name: "Modul Linux", short: "LINUX", label: "Linux Server", icon: "🐧", prompt: "root@ubuntu-tjkt:~#", header: t => `root@ubuntu-tjkt:~# (${t})` },
+      { id: "windows", no: 2, name: "Modul Windows Server", short: "WINDOWS", label: "Windows Server", icon: "🪟", prompt: "PS C:\\>", header: t => `PS C:\\Windows\\System32> (${t})` },
+      { id: "cisco", no: 3, name: "Modul Cisco Packet Tracer", short: "CISCO", label: "Cisco Packet Tracer", icon: "🌐", prompt: "Router>", header: t => `Router CLI - Packet Tracer (${t})` },
+      { id: "mikrotik", no: 4, name: "Modul MikroTik", short: "MIKROTIK", label: "MikroTik RouterOS", icon: "📡", prompt: "[admin@MikroTik] >", header: t => `[admin@MikroTik] > (${t})` }
+    ];
+    const groupOf = id => GROUPS.find(g => g.id === id) || GROUPS[0];
+    // urutan dari paling mudah ke paling sulit
+    const MODULE_ORDER = {
+      linux: ["lnx-14", "lnx-13", "lnx-10", "lnx-11", "lnx-07", "lnx-12", "lnx-01", "lnx-02", "lnx-09", "lnx-08", "lnx-06", "lnx-05", "lnx-04", "lnx-03"],
+      windows: ["win-05", "win-07", "win-03", "win-01", "win-02", "win-06", "win-04", "win-08"],
+      cisco: ["cis-01"],
+      mikrotik: ["mkt-01"]
+    };
+    // 1 = Dasar, 2 = Menengah, 3 = Lanjut
+    const MODULE_LEVEL = {
+      "lnx-14": 1, "lnx-13": 1, "lnx-10": 1, "lnx-11": 1, "lnx-07": 2, "lnx-12": 2, "lnx-01": 2, "lnx-02": 2, "lnx-09": 2, "lnx-08": 2,
+      "lnx-06": 3, "lnx-05": 3, "lnx-04": 3, "lnx-03": 3,
+      "win-05": 1, "win-07": 1, "win-03": 2, "win-01": 2, "win-02": 2, "win-06": 3, "win-04": 3, "win-08": 3,
+      "cis-01": 2, "mkt-01": 2
+    };
+    MODULES.sort((a, b) => (groupOf(a.os).no - groupOf(b.os).no) || (MODULE_ORDER[a.os].indexOf(a.id) - MODULE_ORDER[b.os].indexOf(b.id)));
+    GROUPS.forEach(g => {
+      MODULES.filter(m => m.os === g.id).forEach((m, i) => { m.num = `${g.no}.${i + 1}`; m.lvl = MODULE_LEVEL[m.id] || 2; });
+    });
 
     // State
     let studentData = null;
@@ -1948,7 +2005,7 @@ function jsonResponse(payload) {
 
       document.getElementById("finalQuestions").innerHTML = finalQs.map((q, i) => `
         <article class="fq" id="fq${i}">
-          <div class="fq-head"><span class="fq-n">SOAL ${i + 1} / ${finalQs.length}</span><span class="fq-tag">${q.os === "linux" ? "Linux" : "Windows"} • ${escHtml(q.mod)}</span></div>
+          <div class="fq-head"><span class="fq-n">SOAL ${i + 1} / ${finalQs.length}</span><span class="fq-tag">${groupOf(q.os).short} • ${escHtml(q.mod)}</span></div>
           <p class="fq-q">${escHtml(q.q)}</p>
           ${q.quote ? `<blockquote class="fq-quote">${escHtml(q.quote)}</blockquote>` : ""}
           ${q.code ? `<pre class="fq-code mono">${escHtml(q.code)}</pre>` : ""}
@@ -2073,13 +2130,24 @@ function jsonResponse(payload) {
 
     function switchOS(os) {
       currentOS = os;
-      document.getElementById("tabLinux").classList.toggle("active", os === "linux");
-      document.getElementById("tabWindows").classList.toggle("active", os === "windows");
       renderModules();
+    }
+
+    function renderOsTabs() {
+      const el = document.getElementById("osTabs");
+      if (!el) return;
+      el.innerHTML = GROUPS.map(g => {
+        const ms = MODULES.filter(m => m.os === g.id);
+        const ok = ms.filter(m => { const b = getBestResultForModule(m.id); return b && nilaiOf(b) >= KKM; }).length;
+        return `<button class="os-btn ${g.id} ${currentOS === g.id ? "active" : ""}" onclick="switchOS('${g.id}')"><span>${g.icon}</span> Modul ${g.no} · ${g.name.replace("Modul ", "")} (${ok}/${ms.length})</button>`;
+      }).join("");
+      const g = groupOf(currentOS), n = MODULES.filter(m => m.os === g.id).length;
+      document.getElementById("groupInfo").innerHTML = `<b style="color:var(--text);">${g.icon} ${g.name}</b> • ${n} materi diurutkan dari tingkat <b>Dasar → Lanjut</b> (sub-modul ${g.no}.1${n > 1 ? ` – ${g.no}.${n}` : ""}).`;
     }
 
     function renderModules() {
       const grid = document.getElementById("moduleGrid");
+      renderOsTabs();
       const list = MODULES.filter(m => m.os === currentOS);
       grid.innerHTML = "";
 
@@ -2107,7 +2175,7 @@ function jsonResponse(payload) {
         card.innerHTML = `
           <div>
             <div class="mod-top">
-              <span class="mod-num">${mod.os === "linux" ? "LINUX" : "WINDOWS"} #${mod.num}</span>
+              <span class="mod-num">${groupOf(mod.os).short} ${mod.num}</span>
               ${badgeHtml}
             </div>
             <h3 class="mod-title" style="margin-top:10px;">${mod.title}</h3>
@@ -2116,6 +2184,7 @@ function jsonResponse(payload) {
           </div>
           <div>
             <div class="mod-meta">
+              <span class="lvl lvl${mod.lvl}">${["", "Dasar", "Menengah", "Lanjut"][mod.lvl]}</span>
               <span>${mod.steps.length} Langkah</span>
               <span>Target waktu: ≤ ${formatDuration(mod.targetSec)}</span>
             </div>
@@ -2131,6 +2200,27 @@ function jsonResponse(payload) {
     }
 
     // Fuzzy & Semantic Command Matching
+    const IOS_KW = ["enable", "configure", "terminal", "hostname", "secret", "interface", "gigabitethernet", "fastethernet", "serial", "ip", "address", "route", "no", "shutdown", "exit", "end", "write", "memory", "copy", "running-config", "startup-config", "show", "password", "line", "console", "vty", "login", "vlan", "name", "switchport", "mode", "access", "trunk", "banner", "motd", "service", "encryption", "dhcp", "pool", "network", "default-router", "dns-server", "ping"];
+    function ciscoNorm(s) {
+      s = s.replace(/^do\s+/, "");
+      s = s.split(" ").map(w => {
+        let m;
+        if ((m = /^(?:gigabitethernet|gigabit|gig|gi|g)(\d+\/\d+(?:\/\d+)?)$/.exec(w))) return "gigabitethernet" + m[1];
+        if ((m = /^(?:fastethernet|fa|f)(\d+\/\d+(?:\/\d+)?)$/.exec(w))) return "fastethernet" + m[1];
+        if ((m = /^(?:serial|ser|se|s)(\d+\/\d+(?:\/\d+)?)$/.exec(w))) return "serial" + m[1];
+        if (w === "en") return "enable";
+        if (w === "t") return "terminal";
+        if (/^[a-z-]+$/.test(w)) {
+          const c = IOS_KW.filter(k => k.startsWith(w));
+          if (c.includes(w)) return w;
+          if (c.length === 1) return c[0];
+        }
+        return w;
+      }).join(" ");
+      if (s === "write" || s === "copy running-config startup-config") s = "write memory";
+      return s;
+    }
+
     function normalizeCommand(raw) {
       let s = raw.trim().toLowerCase().replace(/\s+/g, " ");
       s = s.replace(/^sudo\s+/, "");
@@ -2141,6 +2231,9 @@ function jsonResponse(payload) {
       s = s.replace(/^service\s+([a-z0-9_-]+)\s+start$/, "start-service $1");
       s = s.replace(/^service\s+([a-z0-9_-]+)\s+status$/, "systemctl status $1");
       s = s.replace(/['"]/g, "");
+      const gid = (MODULES.find(m => m.id === currentModuleId) || {}).os;
+      if (gid === "cisco") s = ciscoNorm(s);
+      if (gid === "mikrotik") s = s.replace(/^\//, "");
       return s;
     }
 
@@ -2170,6 +2263,16 @@ function jsonResponse(payload) {
 
       if (normIn === normEx) {
         return { match: true, type: "exact", label: "Perintah tepat." };
+      }
+
+      // Cisco & MikroTik: angka/alamat/interface harus persis; urutan parameter MikroTik boleh berbeda
+      const gid = (MODULES.find(m => m.id === currentModuleId) || {}).os;
+      if (gid === "cisco" || gid === "mikrotik") {
+        const sig = x => { const a = x.match(/\d+(?:\.\d+)*/g) || []; if (gid === "mikrotik") a.sort(); return a.join("|"); };
+        if (sig(normIn) !== sig(normEx)) return { match: false };
+        if (gid === "mikrotik" && normIn.split(" ").sort().join(" ") === normEx.split(" ").sort().join(" ")) {
+          return { match: true, type: "fuzzy", label: "Diterima (urutan parameter berbeda tetapi isinya sama)." };
+        }
       }
 
       const noFlagIn = normIn.replace(/\s+-y\b/g, "").trim();
@@ -2209,24 +2312,21 @@ function jsonResponse(payload) {
       document.getElementById("viewSimulator").classList.remove("hidden");
       document.getElementById("simCompleteBox").classList.add("hidden");
 
-      const isLinux = mod.os === "linux";
+      const grp = groupOf(mod.os);
       const tag = document.getElementById("simOsTag");
-      tag.textContent = isLinux ? `LINUX SERVER • MATERI ${mod.num}` : `WINDOWS SERVER • MATERI ${mod.num}`;
+      tag.textContent = `${grp.label.toUpperCase()} • MATERI ${mod.num}`;
 
       document.getElementById("simTitle").textContent = mod.title;
       document.getElementById("simDesc").textContent = mod.desc;
       document.getElementById("simTargetTime").textContent = `≤ ${formatDuration(mod.targetSec)}`;
 
-      document.getElementById("termHeaderTitle").textContent = isLinux
-        ? `root@ubuntu-tjkt:~# (${mod.title})`
-        : `PS C:\\Windows\\System32> (${mod.title})`;
-      document.getElementById("termPrompt").textContent = isLinux
-        ? "root@ubuntu-tjkt:~#"
-        : "PS C:\\>";
+      document.getElementById("termHeaderTitle").textContent = grp.header(mod.title);
+      document.getElementById("termPrompt").textContent = grp.prompt;
+      setStepPrompt(mod);
 
       const out = document.getElementById("termOutput");
       out.innerHTML = "";
-      appendTermLine(`=== Lab Maya Dimulai: ${mod.title} (${isLinux ? "Linux" : "Windows Server"}) ===`, "line-sys");
+      appendTermLine(`=== Lab Maya Dimulai: ${mod.title} (${grp.label}) ===`, "line-sys");
       appendTermLine("Penilaian fleksibel aktif: variasi sintaks & pengetikan mendekati benar akan dibenarkan otomatis.", "line-fuzzy");
       appendTermLine(`Langkah 1: ${mod.steps[0].hint}`, "line-sys");
 
@@ -2254,6 +2354,11 @@ function jsonResponse(payload) {
         clearInterval(timerInterval);
         timerInterval = null;
       }
+    }
+
+    function setStepPrompt(mod) {
+      const st = mod.steps[Math.min(currentStepIdx, mod.steps.length - 1)];
+      if (st && st.pr) document.getElementById("termPrompt").textContent = st.pr;
     }
 
     function renderSteps() {
@@ -2345,6 +2450,7 @@ function jsonResponse(payload) {
         }
         currentStepIdx += 1;
         renderSteps();
+        setStepPrompt(mod);
 
         if (currentStepIdx < mod.steps.length) {
           appendTermLine(`Langkah ${currentStepIdx + 1}: ${mod.steps[currentStepIdx].hint}`, "line-sys");
@@ -2396,7 +2502,7 @@ function jsonResponse(payload) {
         nama: studentData.nama,
         nis: studentData.nis,
         rombel: studentData.rombel,
-        os: mod.os === "linux" ? "Linux Server" : "Windows Server",
+        os: groupOf(mod.os).label,
         moduleId: mod.id,
         materi: mod.title,
         durasi: formatDuration(elapsedSec),
@@ -2947,31 +3053,52 @@ function jsonResponse(payload) {
     })();
   </script>
   <script>
-    // Objek bergerak: istilah dan perintah Linux & Windows melayang pelan di latar belakang
+    // Objek bergerak: istilah/perintah Linux, Windows, Cisco, MikroTik + simbol IT server
     (function () {
       const c = document.getElementById("fxCanvas");
       if (!c || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
       const x = c.getContext("2d");
-      const LINUX = ["ls -la", "sudo apt update", "chmod 755 file", "systemctl status ssh", "ip a", "grep -r error /var/log", "ssh siswa@192.168.1.10", "/etc/netplan/00.yaml", "cat /etc/passwd", "ufw allow 22", "df -h", "apt install apache2", "tar -xzf backup.tgz", "ping -c 4 8.8.8.8", "hostnamectl", "iptables -L", "vsftpd", "nano /etc/hosts", "root@ubuntu:~#", "DNS • DHCP • SSH"];
-      const WIN = ["ipconfig /all", "Get-Service", "net user admin /add", "gpupdate /force", "dir C:\\", "Install-WindowsFeature DHCP", "Get-NetIPAddress", "Test-NetConnection", "Active Directory", "Group Policy", "IIS", "tasklist", "sfc /scannow", "ping -n 4 8.8.8.8", "PowerShell", "DNS Manager", "New-ADUser", "PS C:\\>", "NTFS • SMB • RDP"];
+      const TERMS = [
+        ["ls -la", 0], ["sudo apt update", 0], ["chmod 755 file", 0], ["systemctl status ssh", 0], ["ip a", 0], ["ssh siswa@192.168.1.10", 0], ["apt install apache2", 0], ["root@ubuntu:~#", 0], ["ufw allow 22", 0], ["DNS • DHCP • SSH", 0],
+        ["ipconfig /all", 1], ["Get-Service", 1], ["net user admin /add", 1], ["gpupdate /force", 1], ["Install-WindowsFeature DHCP", 1], ["Active Directory", 1], ["Group Policy", 1], ["PS C:\\>", 1], ["NTFS • SMB • RDP", 1],
+        ["Router(config)#", 2], ["conf t", 2], ["ip route 0.0.0.0 0.0.0.0", 2], ["no shutdown", 2], ["show ip interface brief", 2], ["write memory", 2],
+        ["/ip address add", 3], ["/ip firewall nat", 3], ["/ping 8.8.8.8", 3], ["[admin@MikroTik] >", 3]
+      ];
+      const ICON_PATHS = ["M3 4h18v5H3z M3 11h18v5H3z M3 18h18v3H3z M7 6.5h.01 M7 13.5h.01 M17 6.5h.01 M17 13.5h.01",
+        "M4 6c0-2.2 16-2.2 16 0s-16 2.2-16 0v12c0 2.2 16 2.2 16 0V6 M4 12c0 2.2 16 2.2 16 0",
+        "M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4 4 0 0 1 17 18z",
+        "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4",
+        "M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3 M12 15v2",
+        "M3 14h18v6H3z M7 17h.01 M11 17h.01 M7 14V9 M17 14V9 M12 14V5",
+        "M10 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M3 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M17 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M12 6v5 M12 11L5 16 M12 11l7 5",
+        "M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4",
+        "M3 14h18v6H3z M3 14l3-9h12l3 9 M7 17h.01 M10 17h4",
+        "M2 9a15 15 0 0 1 20 0 M5.5 12.5a10 10 0 0 1 13 0 M9 16a5 5 0 0 1 6 0 M12 19.5h.01",
+        "M3 5h18v14H3z M7 10l3 2-3 2 M12 15h5",
+        "M3 7h18v10H3z M6 10v4 M10 10v4 M14 10v4 M18 10v4 M2 20h20"];
+      let ICONS = [];
+      try { ICONS = ICON_PATHS.map(d => new Path2D(d)); } catch (e) { ICONS = []; }
+      const COL_D = ["#34d399", "#38bdf8", "#2dd4bf", "#a78bfa"], COL_L = ["#047857", "#0369a1", "#0f766e", "#6d28d9"];
       let W = 0, H = 0, items = [];
       const D = Math.min(window.devicePixelRatio || 1, 2);
 
       function make(anywhere) {
-        const lin = Math.random() < 0.5, arr = lin ? LINUX : WIN;
-        return {
-          lin, t: arr[Math.floor(Math.random() * arr.length)],
-          x: Math.random() * W, y: anywhere ? Math.random() * H : H + 30,
-          vx: (Math.random() - 0.5) * 0.25, vy: -(0.12 + Math.random() * 0.35),
-          s: 11 + Math.floor(Math.random() * 5), a: 0.2 + Math.random() * 0.22,
-          icon: Math.random() < 0.35
+        const asIcon = ICONS.length && Math.random() < 0.45;
+        const base = {
+          x: Math.random() * W, y: anywhere ? Math.random() * H : H + 60,
+          vx: (Math.random() - 0.5) * 0.25, vy: -(0.12 + Math.random() * 0.34), a: 0.2 + Math.random() * 0.2
         };
+        if (asIcon) {
+          return Object.assign(base, { icon: Math.floor(Math.random() * ICONS.length), size: 30 + Math.random() * 28, g: Math.floor(Math.random() * 4), rot: (Math.random() - 0.5) * 0.5, vr: (Math.random() - 0.5) * 0.004, a: 0.22 + Math.random() * 0.2 });
+        }
+        const tm = TERMS[Math.floor(Math.random() * TERMS.length)];
+        return Object.assign(base, { t: tm[0], g: tm[1], s: 11 + Math.floor(Math.random() * 5), emoji: Math.random() < 0.25 ? ["🐧 ", "🪟 ", "🌐 ", "📡 "][tm[1]] : "" });
       }
       function size() {
         W = innerWidth; H = innerHeight;
         c.width = W * D; c.height = H * D;
         x.setTransform(D, 0, 0, D, 0, 0);
-        const n = Math.max(8, Math.min(30, Math.floor(W * H / 36000)));
+        const n = Math.max(10, Math.min(36, Math.floor(W * H / 32000)));
         while (items.length < n) items.push(make(true));
         items.length = n;
       }
@@ -2986,20 +3113,36 @@ function jsonResponse(payload) {
       addEventListener("resize", size);
       (function frame() {
         const light = document.documentElement.getAttribute("data-theme") === "light";
+        const PAL = light ? COL_L : COL_D;
         x.clearRect(0, 0, W, H);
         items.forEach((it, i) => {
           it.x += it.vx; it.y += it.vy;
-          if (it.y < -30 || it.x < -260 || it.x > W + 260) items[i] = make(false);
-          const label = (it.icon ? (it.lin ? "🐧 " : "🪟 ") : "") + it.t;
-          x.font = `600 ${it.s}px ui-monospace, Menlo, Consolas, monospace`;
-          const w = x.measureText(label).width + 16, h = it.s + 10;
-          const col = it.lin ? (light ? "#047857" : "#34d399") : (light ? "#0369a1" : "#38bdf8");
+          if (it.y < -80 || it.x < -280 || it.x > W + 280) { items[i] = make(false); return; }
+          const col = PAL[it.g];
           x.globalAlpha = light ? it.a * 0.9 : it.a;
-          x.fillStyle = it.lin ? "rgba(16,185,129,0.10)" : "rgba(56,189,248,0.10)";
-          x.strokeStyle = col; x.lineWidth = 1;
-          chip(it.x, it.y, w, h, 7); x.fill(); x.stroke();
-          x.fillStyle = col; x.textBaseline = "middle";
-          x.fillText(label, it.x + 8, it.y + h / 2 + 0.5);
+          if (it.icon !== undefined) {
+            it.rot += it.vr;
+            const k = it.size / 24;
+            x.save();
+            x.translate(it.x + it.size / 2, it.y + it.size / 2);
+            x.rotate(it.rot);
+            x.scale(k, k);
+            x.translate(-12, -12);
+            x.lineCap = "round"; x.lineJoin = "round"; x.lineWidth = 1.5; x.strokeStyle = col;
+            x.stroke(ICONS[it.icon]);
+            x.restore();
+          } else {
+            const label = it.emoji + it.t;
+            x.font = `600 ${it.s}px ui-monospace, Menlo, Consolas, monospace`;
+            const w = x.measureText(label).width + 16, h = it.s + 10;
+            x.fillStyle = col; x.globalAlpha *= 0.12;
+            chip(it.x, it.y, w, h, 7); x.fill();
+            x.globalAlpha = light ? it.a * 0.9 : it.a;
+            x.strokeStyle = col; x.lineWidth = 1;
+            chip(it.x, it.y, w, h, 7); x.stroke();
+            x.fillStyle = col; x.textBaseline = "middle";
+            x.fillText(label, it.x + 8, it.y + h / 2 + 0.5);
+          }
         });
         x.globalAlpha = 1;
         requestAnimationFrame(frame);
