@@ -989,6 +989,18 @@
     .lvl2 { background: rgba(251, 191, 36, 0.18); color: #fbbf24; }
     .lvl3 { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
     :root[data-theme="light"] .lvl1 { color: #047857; } :root[data-theme="light"] .lvl2 { color: #b45309; } :root[data-theme="light"] .lvl3 { color: #be123c; }
+
+    .fq-img { margin: 8px 0 10px; overflow-x: auto; }
+    .fq-svg { width: 100%; max-width: 640px; display: block; margin: 0 auto; }
+    .fq-sel { width: auto; max-width: 56%; flex: none; }
+    .fq-type { width: 100%; margin-top: 6px; }
+    .fsim { margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #0b1220; color: #d7e3f4; }
+    .fsim-out { max-height: 230px; min-height: 70px; overflow: auto; padding: 10px 12px; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
+    .fsim-out .cm { color: #9ef7c1; }
+    .fsim-row { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid #1c3558; }
+    .fsim-pr { color: #9ef7c1; white-space: nowrap; font-size: 12.5px; }
+    .fsim-in { flex: 1; min-width: 0; background: transparent !important; border: 0 !important; color: #fff !important; outline: 0; padding: 0 !important; font-size: 13px; }
+    .fsim-meta { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px 8px; font-size: 11.5px; color: #8aa0bf; }
   </style>
 </head>
 <body>
@@ -1178,7 +1190,7 @@
     </div>
     <section class="panel" style="margin-bottom:16px;">
       <h2 style="font-size:20px; font-weight:800; margin-bottom:6px;">FINAL TEST IT NETWORK SYSTEMS ADMINISTRATION</h2>
-      <p style="font-size:13px; color:var(--muted);">Soal diambil secara acak dari seluruh materi (Linux, Windows Server, Cisco Packet Tracer, dan MikroTik) yang sudah Anda kerjakan. Setiap siswa mendapat soal dan urutan jawaban yang berbeda. Jawab semua soal, lalu tekan <b>Kumpulkan Jawaban</b>. Predikat kelulusan: <b>A</b> (95–100), <b>B</b> (90–94), <b>C</b> (85–89) dan mendapat sertifikat. Nilai di bawah 85 = <b>D (tidak lulus)</b> dan wajib mengulang dengan soal yang diacak ulang.</p>
+      <p style="font-size:13px; color:var(--muted);">Soal bertipe HOTS (analisis, evaluasi, dan pemecahan masalah) dalam lima model: pilihan ganda, bergambar, mencocokkan, ketik perintah, dan simulasi percobaan. Soal diambil acak dari seluruh materi (Linux, Windows Server, Cisco Packet Tracer, dan MikroTik); Cisco dan MikroTik masing-masing 8 soal. Setiap siswa mendapat soal dan urutan jawaban yang berbeda. Jawab semua soal, lalu tekan <b>Kumpulkan Jawaban</b>. Predikat kelulusan: <b>A</b> (95–100), <b>B</b> (90–94), <b>C</b> (85–89) dan mendapat sertifikat. Nilai di bawah 85 = <b>D (tidak lulus)</b> dan wajib mengulang dengan soal yang diacak ulang.</p>
     </section>
     <div id="finalQuestions"></div>
     <div id="finalActions" class="final-submit">
@@ -1807,9 +1819,13 @@ function jsonResponse(payload) {
     }, 1000);
     document.getElementById("liveStartTime").textContent = formatDateTime(new Date());
 
+    function cleanTitle(t) {
+      return String(t || "").replace(/Perintah dsaar liux/gi, "Perintah Dasar Linux").replace(/Acitve direktory/gi, "Active Directory");
+    }
+
     function getResults() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE_RESULTS) || "[]");
+        return JSON.parse(localStorage.getItem(STORAGE_RESULTS) || "[]").map(r => { if (r && r.materi) r.materi = cleanTitle(r.materi); return r; });
       } catch {
         return [];
       }
@@ -1942,45 +1958,471 @@ function jsonResponse(payload) {
       }
     }
 
-    function buildFinalPool() {
-      const pool = [], sA = new Set(), sB = new Set(), sC = new Set();
-      const cmdsOS = os => [...new Set(MODULES.filter(m => m.os === os).flatMap(m => m.steps.map(s => s.cmd)))];
-      const hintsOS = os => [...new Set(MODULES.filter(m => m.os === os).flatMap(m => m.steps.map(s => s.hint)))];
-      const mk = (m, q, extra, ok, bad, mono) => ({
-        mod: m.title, os: m.os, q, quote: extra.quote || "", code: extra.code || "", mono,
-        opts: shuffleArr([{ t: ok, ok: true }, ...bad.map(t => ({ t, ok: false }))])
-      });
-      MODULES.forEach(m => {
-        const same = m.steps.map(s => s.cmd), allC = cmdsOS(m.os), allH = hintsOS(m.os);
-        const pickCmd = ans => {
-          const near = shuffleArr(same.filter(c => c !== ans));
-          const far = shuffleArr(allC.filter(c => c !== ans && !near.slice(0, 2).includes(c)));
-          return [...new Set([...near.slice(0, 2), ...far])].slice(0, 3);
-        };
-        const pickHint = ans => shuffleArr(allH.filter(h => h !== ans)).slice(0, 3);
-        m.steps.forEach((st, i) => {
-          if (!sA.has(st.hint)) {
-            sA.add(st.hint);
-            pool.push(() => mk(m, "Perintah apa yang tepat untuk tugas berikut?", { quote: st.hint }, st.cmd, pickCmd(st.cmd), true));
-          }
-          if (!sB.has(st.cmd)) {
-            sB.add(st.cmd);
-            pool.push(() => mk(m, "Apa fungsi dari perintah berikut?", { code: st.cmd }, st.hint, pickHint(st.hint), false));
-          }
-          if (i > 0) {
-            const key = m.steps[i - 1].cmd + ">" + st.cmd;
-            if (!sC.has(key)) {
-              sC.add(key);
-              pool.push(() => mk(m, "Setelah menjalankan perintah berikut, langkah berikutnya yang tepat adalah…", { code: m.steps[i - 1].cmd }, st.cmd, pickCmd(st.cmd), true));
-            }
-          }
-        });
-      });
-      return pool;
+    // ================= FINAL TEST: soal HOTS multi-model =================
+    // Model soal: Pilihan Ganda HOTS, Bergambar, Mencocokkan, Ketik Perintah, dan Simulasi Percobaan
+    const GCODE = { l: "linux", w: "windows", c: "cisco", m: "mikrotik" };
+    const FB = { pg: [], gambar: [], match: [], type: [], sim: [] };
+    const KIND_LABEL = { pg: "Pilihan Ganda HOTS", gambar: "Soal Bergambar", match: "Mencocokkan", type: "Ketik Perintah", sim: "Simulasi Percobaan" };
+    const fbRows = t => t.trim().split("\n").map(r => r.split("||").map(x => x.trim()));
+    const fRnd = n => Math.floor(Math.random() * n);
+    function fbAdd(kind, g, f) { f.g = GCODE[g] || g; FB[kind].push(f); }
+    const fIpn = s => { const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s || ""); return m ? +m[1] * 16777216 + +m[2] * 65536 + +m[3] * 256 + +m[4] : null; };
+    const fInN = (ip, base, pl) => { const a = fIpn(ip), b = fIpn(base); const mk = pl ? (0xFFFFFFFF << (32 - pl)) >>> 0 : 0; return a != null && b != null && ((a & mk) >>> 0) === ((b & mk) >>> 0); };
+    const fKv = str => { const o = {}; str.split(" ").forEach(x => { const i = x.indexOf("="); if (i > 0) o[x.slice(0, i)] = x.slice(i + 1); }); return o; };
+    function psParse(c) {
+      const t = c.split(" "), p = {}, pos = [];
+      for (let i = 1; i < t.length; i++) {
+        if (t[i][0] === "-") { const v = t[i + 1]; if (v !== undefined && v[0] !== "-") { p[t[i].slice(1)] = v; i++; } else p[t[i].slice(1)] = true; }
+        else pos.push(t[i]);
+      }
+      return { cmd: t[0], p, pos };
     }
 
+    // ---------- 1. Pilihan ganda HOTS (analisis, evaluasi, pemecahan masalah) ----------
+    const PG_DATA = `
+l||Network||Server Ubuntu memakai IP 192.168.10.10/24 dengan gateway 192.168.20.1. Ping ke gateway selalu gagal. Analisis yang paling tepat?||Gateway berada di segmen jaringan yang berbeda dengan IP server||DNS server belum diatur||Layanan SSH belum berjalan||Paket netplan belum dipasang
+l||Network||Setelah mengubah file netplan, admin menjalankan netplan try. Koneksi SSH terputus lalu konfigurasi kembali seperti semula beberapa detik kemudian. Penjelasan paling tepat?||Perubahan tidak dikonfirmasi dengan Enter sehingga netplan try melakukan rollback otomatis||netplan try menghapus semua file YAML||Server dimatikan oleh netplan try||Interface dinonaktifkan permanen
+l||Jaringan||ping 8.8.8.8 berhasil tetapi ping google.com gagal. Langkah diagnosis lanjutan terbaik?||Periksa /etc/resolv.conf dan DNS server yang digunakan||Ganti alamat IP server||Instal ulang Ubuntu||Matikan seluruh firewall
+l||Hak Akses||File skrip.sh berizin -rw-r--r-- milik user siswa. Saat dijalankan ./skrip.sh muncul Permission denied. Perbaikan paling tepat dan minim risiko?||chmod u+x skrip.sh||chmod 777 skrip.sh||chown root skrip.sh||rm skrip.sh lalu buat ulang
+l||Hak Akses||Folder /srv/data harus dapat dimasuki dan dibaca semua pengguna tetapi hanya pemilik yang boleh mengubah isinya. Mode numerik yang sesuai?||755||644||777||700
+l||SSH||Setelah apt install openssh-server, PuTTY menampilkan Connection refused dan ss -tulpn tidak menampilkan port 22. Kesimpulan paling masuk akal?||Layanan ssh belum berjalan sehingga belum ada yang listen di port 22||Port 22 diblokir oleh PuTTY||Password pengguna salah||Hostname server terlalu panjang
+l||SSH||Admin ingin layanan SSH otomatis aktif setelah server reboot. Perintah yang menjamin hal itu?||systemctl enable ssh||systemctl restart ssh||systemctl status ssh||ss -tulpn
+l||Apache||Setelah mengedit konfigurasi Apache, admin ingin memastikan tidak ada kesalahan sintaks sebelum restart agar website tidak mati. Langkah terbaik?||apache2ctl configtest||systemctl stop apache2||rm -rf /etc/apache2||ping localhost
+l||FTP||Pengguna anonim dapat login ke vsftpd padahal sekolah melarangnya. Berkas dan opsi yang harus diubah?||/etc/vsftpd.conf: anonymous_enable=NO||/etc/hosts: tambah nama host||/etc/fstab: ubah mount||/etc/passwd: hapus user siswa
+l||FTP||Setelah vsftpd.conf diubah, perilaku vsftpd tidak berubah sama sekali. Langkah yang terlewat?||systemctl restart vsftpd||apt update||reboot komputer client||chmod 777 vsftpd.conf
+l||Samba||Windows client melihat share Samba tetapi gagal login dengan user siswa yang sudah ada di Linux. Penyebab paling mungkin?||User belum didaftarkan ke Samba dengan smbpasswd -a siswa||Folder share belum dibuat||Apache belum terpasang||Port 80 tertutup
+l||DHCP||Setelah mengedit dhcpd.conf layanan gagal start. Langkah diagnosis pertama yang paling efisien?||dhcpd -t untuk menguji sintaks konfigurasi||apt install bind9||ping 8.8.8.8||chmod 777 /etc/dhcp
+l||DHCP||Client mendapat IP pada range yang benar tetapi tidak bisa membuka internet; opsi gateway di konfigurasi DHCP kosong. Opsi yang perlu ditambahkan?||option routers (gateway)||default-lease-time||authoritative||log-facility
+l||DNS||named-checkconf menampilkan error. Apa arti hasil tersebut dan tindakan tepat?||Sintaks konfigurasi bind9 salah; perbaiki lalu uji ulang sebelum restart||bind9 sudah berjalan sempurna||IP server berubah otomatis||Samba harus dipasang
+l||DNS||Client dapat ping IP web server tetapi gagal membuka www.smk.local. Komponen yang pertama dianalisis?||Record A pada zona DNS dan DNS server yang dipakai client||Kabel jaringan client||Versi kernel server||Permission folder /tmp
+l||phpMyAdmin||phpMyAdmin menampilkan peringatan ekstensi mbstring hilang. Langkah perbaikan?||phpenmod mbstring lalu restart apache2||Hapus Apache||Ganti port MySQL||Ubah hostname
+l||WordPress||WordPress tidak dapat mengunggah tema; log menunjukkan permission denied pada /var/www/wordpress milik root. Perbaikan terbaik?||chown -R www-data:www-data /var/www/wordpress||chmod 000 /var/www/wordpress||Hapus folder wordpress||Pindahkan folder ke /root
+l||Iptables||Admin menambahkan kebijakan INPUT DROP dan sesi SSH langsung terputus. Aturan yang seharusnya dipasang lebih dulu?||iptables -A INPUT -p tcp --dport 22 -j ACCEPT||iptables -L -n||systemctl restart apache2||apt install postfix
+l||Iptables||Server Linux sebagai router: forwarding aktif dan routing benar, tetapi client LAN tidak bisa internet. Aturan yang kemungkinan hilang?||iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE||iptables -A INPUT -p tcp --dport 22 -j ACCEPT||iptables -L -n||dhcpd -t
+l||Email||Email terkirim ke antrean tetapi domain tujuan salah karena nama host mail server tidak sesuai. Parameter Postfix yang diperiksa?||myhostname (postconf -e myhostname)||dovecot-imapd||smbpasswd||bind9utils
+l||Email||Pengirim berhasil mengirim email lewat Postfix tetapi pengguna tidak dapat membaca email di klien IMAP. Layanan yang perlu diperiksa?||Dovecot (IMAP)||Samba||vsftpd||isc-dhcp-server
+l||Perintah Dasar||Admin ingin mengetahui nama kernel, versi, dan arsitektur mesin dalam satu perintah. Pilihan terbaik?||uname -a||pwd||whoami||ls -la
+w||NTFS||Izin share TugasTJKT adalah Full Control tetapi izin NTFS folder hanya Read. Apa hak efektif pengguna melalui jaringan?||Hanya baca, karena izin yang paling ketat yang berlaku||Full Control, karena izin share lebih longgar||Tidak dapat membuka folder||Modify otomatis
+w||NTFS||Perintah yang memberi grup Users hak Modify pada C:\\DataDivisi?||icacls C:\\DataDivisi /grant Users:M||Get-Acl C:\\DataDivisi||New-Item -Path C:\\DataDivisi||iisreset
+w||NTFS||Mengapa izin NTFS lebih baik diberikan kepada grup daripada kepada masing-masing pengguna?||Lebih mudah dikelola dan dicabut, sesuai prinsip least privilege||CPU bekerja lebih cepat||Menghilangkan kebutuhan password||Otomatis mengenkripsi disk
+w||File Storage||Share TugasTJKT sudah dibuat tetapi klien tidak melihatnya. Perintah verifikasi di server?||Get-SmbShare||Get-Website||Get-ADUser -Filter *||Get-Volume
+w||File Storage||Admin menduga disk server hampir penuh. Perintah untuk melihat kapasitas dan sisa ruang volume?||Get-Volume||Get-SmbShare||Get-Website||Get-NfsShare
+w||IIS||File HTML sudah diganti tetapi situs masih menampilkan halaman lama. Langkah singkat yang tepat?||iisreset||Install-ADDSForest||Get-Acl||New-SmbShare
+w||IIS||Perintah untuk melihat daftar situs IIS beserta status dan binding?||Get-Website||Get-Service NTDS||Get-Volume||Get-ADDomain
+w||NFS||Klien Linux tidak dapat mount share NFS dari Windows. Pemeriksaan awal di server Windows?||Pastikan fitur FS-NFS-Service terpasang dan Get-NfsShare menampilkan share||Jalankan Install-ADDSForest||Jalankan iisreset||Jalankan Get-ADUser
+w||LDAP||Perbedaan AD LDS dibanding AD DS yang paling tepat?||AD LDS menyediakan direktori LDAP ringan untuk aplikasi tanpa harus menjadi domain controller||AD LDS wajib menjadi domain controller||AD LDS hanya untuk berbagi file||AD LDS pengganti IIS
+w||VPN||Klien VPN gagal terhubung. Get-VpnServerConfiguration kosong dan layanan RemoteAccess berhenti. Langkah paling tepat?||Start-Service RemoteAccess lalu periksa konfigurasi kembali||Install-ADDSForest||New-Item||Get-Volume
+w||Active Directory||Setelah Install-WindowsFeature AD-Domain-Services, server belum menjadi domain controller. Langkah berikutnya?||Install-ADDSForest -DomainName smk.local||iisreset||Get-SmbShare||New-NfsShare
+w||AD DS||Mengapa OU dibuat lebih dulu sebelum pengguna ditempatkan?||OU mengelompokkan objek dan memudahkan penerapan kebijakan per unit||OU wajib agar ping berhasil||OU menggantikan alamat IP||OU hanya untuk printer
+w||AD DS||Admin ingin menampilkan seluruh pengguna di domain. Perintah yang tepat?||Get-ADUser -Filter *||Get-ADDomain||Get-Website||Get-Acl
+w||AD DS||Get-ADDomain menampilkan smk.local. Artinya?||Domain sudah terbentuk dan server berperan sebagai domain controller||IIS sudah aktif||Share SMB sudah dibuat||NFS sudah aktif
+c||Cisco||Pada R1 interface g0/0 sudah diberi IP, tetapi show ip interface brief menunjukkan administratively down. Perintah yang kurang?||no shutdown pada interface||ip route||hostname||enable secret
+c||Cisco||Admin ingin mengamankan mode privileged EXEC dengan password terenkripsi. Perintah yang tepat?||enable secret tjkt123||hostname R1||no shutdown||ip route 0.0.0.0 0.0.0.0 192.168.100.2
+c||Cisco||Jaringan 192.168.20.0/24 di balik R2 tidak dapat dicapai dari R1 padahal link R1-R2 up; next-hop R2 adalah 192.168.100.2. Konfigurasi yang kurang?||ip route 192.168.20.0 255.255.255.0 192.168.100.2||hostname R2||ip address 192.168.20.0 255.255.255.0||exit
+c||Cisco||Setelah router di-reload, hostname dan IP interface hilang. Penyebab paling mungkin?||running-config belum disimpan ke startup-config (write memory)||Kabel jaringan salah||enable secret terlalu panjang||no shutdown dihapus oleh PC
+c||Cisco||Di mode apa perintah ip address pada interface dijalankan, dan prompt apa yang tampil?||Mode konfigurasi interface: R1(config-if)#||Mode user: R1>||Mode privileged: R1#||Mode global: R1(config)#
+c||Cisco||Perintah do write memory dipakai di mode konfigurasi. Fungsi kata do?||Menjalankan perintah mode privileged EXEC dari dalam mode konfigurasi||Menghapus konfigurasi||Mematikan interface||Mengganti hostname
+m||MikroTik||Client LAN mendapat IP dari router tetapi tidak bisa internet, sedangkan router sendiri dapat ping 8.8.8.8. Aturan yang kurang?||NAT srcnat masquerade pada out-interface ether1||DHCP server pada ether1||Mematikan DNS cache||Mengganti hostname router
+m||MikroTik||Dari client, ping 8.8.8.8 berhasil tetapi ping google.com gagal. Pengaturan MikroTik yang diperiksa?||/ip dns (servers dan allow-remote-requests=yes)||/ip address||/system identity||/ip pool
+m||MikroTik||Mengapa out-interface pada masquerade diarahkan ke ether1 (WAN), bukan ether2 (LAN)?||Paket keluar ke internet lewat ether1 sehingga alamat sumber LAN harus diterjemahkan di sana||ether2 selalu rusak||ether1 tidak memiliki IP||Agar DHCP tidak berjalan
+m||MikroTik||ether1 tidak mendapat IP dari ISP. Perintah yang diperiksa atau ditambahkan?||/ip dhcp-client add interface=ether1 disable=no||/ip address add address=192.168.10.1/24 interface=ether2||/ping google.com||/ip dns set servers=8.8.8.8
+m||MikroTik||Router dapat ping IP internet tetapi ping google.com gagal dengan pesan dns name does not exist. Artinya?||Resolusi DNS router belum diatur||Interface LAN mati||Masquerade salah||Kabel WAN putus
+m||MikroTik||Pengujian 5 tahap selesai dan /ping google.com count=4 membalas 4 dari 4. Kesimpulan paling kuat?||Koneksi WAN dan resolusi DNS router berfungsi; NAT perlu diuji dari client LAN||Firewall sudah lengkap||DHCP server aktif untuk client||Hanya jaringan LAN yang hidup
+`;
+    fbRows(PG_DATA).forEach(([g, mod, q, ok, ...bad]) => fbAdd("pg", g, () => ({ kind: "pg", t: "pg", g: GCODE[g], mod, q, opts: shuffleArr([{ t: ok, ok: true }, ...bad.map(t => ({ t, ok: false }))]) })));
+
+    // ---------- 2. Soal bergambar (tangkapan layar terminal) ----------
+    const SHOT_DATA = `
+l||Jaringan||Server seharusnya berada di jaringan 192.168.10.0/24 dengan gateway 192.168.10.1. Berdasarkan gambar hasil ip addr, apa masalahnya?||2: ens33: <BROADCAST,MULTICAST,UP,LOWER_UP>~    inet 192.168.1.10/24 brd 192.168.1.255 scope global ens33||IP server berada di segmen 192.168.1.0/24, bukan 192.168.10.0/24||Interface ens33 dalam keadaan DOWN||Subnet mask /24 tidak valid||Alamat broadcast salah
+l||Routing||Perhatikan hasil ip route show. Mengapa default gateway tidak dapat dicapai?||$ ip route show~default via 192.168.20.1 dev ens33~192.168.10.0/24 dev ens33 proto kernel scope link src 192.168.10.10||Gateway 192.168.20.1 tidak berada pada jaringan 192.168.10.0/24 milik interface||Tidak ada rute lokal||Interface ens33 tidak punya IP||DNS salah
+l||SSH||Dari hasil ss -tulpn, layanan mana yang dapat diakses komputer lain di jaringan?||tcp LISTEN 0 128 0.0.0.0:22     users:(("sshd"))~tcp LISTEN 0 80  127.0.0.1:3306 users:(("mysqld"))||SSH saja; MySQL hanya listen di 127.0.0.1 (lokal)||MySQL saja||Keduanya||Tidak ada||
+l||Hak Akses||Siswa (bukan anggota grup staff) menjalankan cat laporan.txt. Apa hasilnya?||$ ls -l laporan.txt~-rw-r----- 1 root staff 120 Dec 1 10:00 laporan.txt||Permission denied karena others tidak memiliki izin baca||Isi file tampil karena others boleh baca||Hanya dapat dieksekusi||File terhapus
+l||Status Layanan||Apa penyebab paling mungkin Apache gagal start berdasarkan gambar?||Active: failed (Result: exit-code)~AH00072: make_sock: could not bind to address [::]:80||Port 80 sudah dipakai layanan lain||Paket Apache hilang||Hak akses folder salah||DNS salah
+l||DHCP||Tindakan yang tepat berdasarkan keluaran dhcpd -t?||/etc/dhcp/dhcpd.conf line 12: expecting a semicolon~range 192.168.10.100 192.168.10.150||Tambahkan titik koma pada akhir baris range lalu uji ulang dhcpd -t||Hapus isc-dhcp-server||Ubah IP server||Restart bind9
+l||Iptables||Apa yang terjadi pada permintaan HTTP (port 80) ke server berdasarkan gambar?||Chain INPUT (policy DROP)~ACCEPT tcp -- 0.0.0.0/0 0.0.0.0/0 tcp dpt:22||Ditolak karena policy DROP dan tidak ada aturan ACCEPT port 80||Diterima||Dialihkan ke port 22||Hanya dicatat
+l||Samba||Kesimpulan yang tepat dari hasil smbclient?||$ smbclient -L localhost -U siswa~Sharename  Type~share      Disk~IPC$       IPC||Samba berjalan, user siswa dapat login, dan share bernama share tersedia||Samba mati||Share tidak ada||Perlu NFS
+l||DNS||Mengapa nslookup gagal menemukan www.smk.local?||$ nslookup www.smk.local 192.168.10.2~** server can't find www.smk.local: NXDOMAIN||Record untuk www.smk.local belum ada di zona DNS||Server DNS tidak aktif||Client tidak punya IP||Port 53 tertutup
+l||Jaringan||Apa penyebab ping ke 8.8.8.8 gagal?||$ ip route show~192.168.10.0/24 dev ens33 proto kernel scope link src 192.168.10.10~$ ping -c 3 8.8.8.8~ping: connect: Network is unreachable||Belum ada default route (gateway)||DNS salah||Firewall tujuan memblokir||Nama domain salah
+l||WordPress||Perintah terbaik agar WordPress dapat menulis ke foldernya?||$ ls -ld /var/www/wordpress~drwxr-xr-x 5 root root 4096 Dec 1 10:00 /var/www/wordpress||chown -R www-data:www-data /var/www/wordpress||chmod -R 777 /var/www||apt remove apache2||reboot
+l||FTP||Bagian mana yang sudah benar pada gambar, sehingga masalah login FTP kemungkinan di autentikasi atau izin?||Active: active (running)~tcp LISTEN 0 32 0.0.0.0:21||Layanan berjalan dan port 21 listen||Layanan mati||Port salah||Paket belum dipasang
+w||Jaringan||Apa arti alamat IPv4 pada hasil ipconfig berikut?||IPv4 Address. . . : 169.254.37.12~Subnet Mask . . . : 255.255.0.0||Server tidak memperoleh IP dari DHCP (APIPA)||IP statis sudah benar||Gateway aktif||DNS berfungsi
+w||File Storage||Share apa yang dibuat siswa pada gambar?||Name        Path~TugasTJKT   C:\\TugasTJKT~ADMIN$      C:\\Windows||TugasTJKT dengan path C:\\TugasTJKT||ADMIN$ saja||Tidak ada share||IPC$
+w||IIS||Website tidak dapat diakses. Tindakan yang tepat berdasarkan gambar?||Name              State    Bindings~Default Web Site  Stopped  http *:80:||Jalankan kembali situs (Start-Website atau iisreset)||Install-ADDSForest||New-SmbShare||Get-Volume
+w||Active Directory||Nama domain pada hasil Get-ADDomain berikut adalah?||DNSRoot    : smk.local~DomainMode : Windows2016Domain||smk.local||Windows2016||TJKT||Domain belum terbentuk
+w||NTFS||Apa arti (M) pada hasil icacls berikut?||C:\\DataDivisi BUILTIN\\Users:(OI)(CI)(M)||Hak Modify bagi grup Users yang diwariskan ke subfolder dan file||Hak Full control||Hak Read only||Hak Deny
+w||VPN||Hasil Get-Service RemoteAccess berikut menunjukkan apa?||Status   Name          DisplayName~Stopped  RemoteAccess  Routing and Remote Access||Layanan VPN belum berjalan; jalankan Start-Service RemoteAccess||VPN sudah aktif||IIS berhenti||Domain belum dibuat
+c||Cisco||Apa arti status interface pada hasil show ip interface brief berikut?||Interface         IP-Address    OK? Method Status                Protocol~GigabitEthernet0/0 192.168.10.1  YES manual administratively down down||Interface belum diaktifkan, perlu no shutdown||Kabel putus||IP salah||Routing salah
+c||Cisco||Apa arti huruf S pada tabel routing berikut?||S    192.168.20.0/24 [1/0] via 192.168.100.2||Static route yang dikonfigurasi manual dengan next-hop 192.168.100.2||Rute connected||Rute RIP||Rute default
+c||Cisco||PC pada LAN R1 melakukan ping ke PC di LAN R2 dan semua gagal. Router R1 sudah punya static route ke LAN R2. Dugaan terkuat?||Pinging 192.168.20.10...~Request timed out.~Request timed out.||R2 belum memiliki rute balik ke LAN R1||Kabel PC putus||Hostname salah||enable secret belum dibuat
+m||MikroTik||Interface mana yang berperan sebagai WAN pada gambar?||Flags: D - DYNAMIC~ #   ADDRESS            NETWORK       INTERFACE~ 0   192.168.10.1/24    192.168.10.0  ether2~ 1 D 10.0.2.15/24       10.0.2.0      ether1||ether1, karena alamatnya dinamis dari DHCP client||ether2||Keduanya||Tidak ada
+m||MikroTik||Apa penyebab hasil ping berikut?||[admin@MikroTik] > /ping google.com~failure: dns name does not exist||DNS router belum diatur||Interface LAN mati||Masquerade salah||Kabel putus
+m||MikroTik||Apa kesalahan pada aturan NAT berikut?||[admin@MikroTik] > /ip firewall nat print~0 chain=srcnat action=masquerade out-interface=ether2||out-interface menunjuk ether2 (LAN), seharusnya ether1 (WAN)||chain salah||action salah||tidak ada kesalahan
+`;
+    fbRows(SHOT_DATA).forEach(([g, mod, q, shot, ok, ...bad]) => {
+      bad = bad.filter(Boolean);
+      fbAdd("gambar", g, () => ({ kind: "gambar", t: "pg", g: GCODE[g], mod, q, shot: shot.replace(/~/g, "\n"), opts: shuffleArr([{ t: ok, ok: true }, ...bad.map(t => ({ t, ok: false }))]) }));
+    });
+
+    // ---------- 2b. Soal bergambar (diagram topologi SVG) ----------
+    const sv = (w, h, b) => `<svg class="fq-svg" viewBox="0 0 ${w} ${h}" role="img">${b}</svg>`;
+    const sbox = (x, y, w, h, lines) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" style="fill:var(--bg-card);stroke:var(--cyan);stroke-width:2"/>` + [].concat(lines).map((l, i, a) => `<text x="${x + w / 2}" y="${y + h / 2 + (i - (a.length - 1) / 2) * 15 + 4}" text-anchor="middle" style="fill:var(--text);font:700 11.5px Inter,sans-serif">${escHtml(l)}</text>`).join("");
+    const sln = (a, b, c, d, t) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" style="stroke:var(--muted);stroke-width:2"/>` + (t ? `<text x="${(a + c) / 2}" y="${(b + d) / 2 - 6}" text-anchor="middle" style="fill:var(--amber);font:700 11px Inter,sans-serif">${escHtml(t)}</text>` : "");
+    fbAdd("gambar", "c", () => {
+      const y = 21 + fRnd(60), ok = `ip route 192.168.${y}.0 255.255.255.0 192.168.100.2`;
+      return { kind: "gambar", t: "pg", g: "cisco", mod: "Cisco Packet Tracer", q: `Perhatikan topologi. PC-B tidak dapat dicapai dari PC-A karena R1 belum mengenal jaringan 192.168.${y}.0/24. Perintah di R1 yang tepat?`,
+        svg: sv(640, 170, sbox(10, 60, 100, 46, ["PC-A", "192.168.10.10"]) + sln(110, 83, 170, 83) + sbox(170, 50, 120, 66, ["R1", "g0/0 192.168.10.1", "g0/1 192.168.100.1"]) + sln(290, 83, 350, 83, "192.168.100.0/30") + sbox(350, 50, 120, 66, ["R2", "g0/0 192.168." + y + ".1", "g0/1 192.168.100.2"]) + sln(470, 83, 530, 83) + sbox(530, 60, 100, 46, ["PC-B", `192.168.${y}.10`])),
+        opts: shuffleArr([{ t: ok, ok: true }, { t: `ip route 192.168.${y}.0 255.255.255.0 192.168.100.1`, ok: false }, { t: `ip route 192.168.100.0 255.255.255.0 192.168.${y}.1`, ok: false }, { t: `ip route 192.168.${y}.0 0.0.0.255 192.168.100.2`, ok: false }]) };
+    });
+    fbAdd("gambar", "m", () => ({ kind: "gambar", t: "pg", g: "mikrotik", mod: "MikroTik", q: "Perhatikan topologi. Aturan NAT masquerade agar PC dapat internet harus memakai out-interface…",
+      svg: sv(640, 170, sbox(10, 60, 100, 46, ["Internet", "ISP"]) + sln(110, 83, 200, 83, "ether1") + sbox(200, 50, 130, 66, ["MikroTik", "ether1: DHCP client", "ether2: 192.168.10.1/24"]) + sln(330, 83, 420, 83, "ether2") + sbox(420, 60, 90, 46, ["Switch"]) + sln(510, 83, 550, 83) + sbox(550, 60, 80, 46, ["PC", "192.168.10.20"])),
+      opts: shuffleArr([{ t: "ether1", ok: true }, { t: "ether2", ok: false }, { t: "bridge LAN", ok: false }, { t: "semua interface sekaligus", ok: false }]) }));
+    fbAdd("gambar", "l", () => {
+      let y = 11 + fRnd(80);
+      return { kind: "gambar", t: "pg", g: "linux", mod: "Network", q: `Perhatikan topologi. Server Linux tidak dapat ping ke Client padahal kabel dan switch normal. Analisis paling tepat?`,
+        svg: sv(640, 170, sbox(10, 50, 150, 66, ["Server Linux", "192.168.10.10/24", "GW 192.168.10.1"]) + sln(160, 83, 270, 83) + sbox(270, 60, 100, 46, ["Switch"]) + sln(370, 83, 480, 83) + sbox(480, 50, 150, 66, ["Client", `192.168.${y}.20/24`, `GW 192.168.${y}.1`])),
+        opts: shuffleArr([{ t: "Server dan Client berada di segmen jaringan yang berbeda tanpa router penghubung", ok: true }, { t: "Switch tidak boleh dihubungkan ke server", ok: false }, { t: "Subnet mask /24 tidak valid", ok: false }, { t: "Gateway server harus sama dengan IP client", ok: false }]) };
+    });
+
+    // ---------- 3. Mencocokkan ----------
+    const MATCH_DATA = `
+l||Troubleshooting jaringan||Cocokkan gejala dengan penyebab atau solusi yang paling tepat.||Ping gateway gagal karena IP dan gateway beda segmen=>Perbaiki IP/gateway agar satu segmen;;Ping IP berhasil tetapi nama domain gagal=>Periksa DNS (resolv.conf);;Connection refused pada port 22=>Jalankan layanan ssh;;Permission denied saat menjalankan skrip=>chmod +x pada file;;Perubahan konfigurasi belum berlaku=>systemctl restart layanan;;Client LAN tidak dapat internet lewat router Linux=>Aturan MASQUERADE iptables
+l||Layanan dan port||Cocokkan layanan dengan nomor port standarnya.||SSH=>22;;FTP=>21;;HTTP=>80;;DNS=>53;;SMTP=>25;;IMAP=>143
+l||Perintah verifikasi||Cocokkan kebutuhan dengan perintah verifikasi yang tepat.||Cek sintaks DHCP=>dhcpd -t;;Cek sintaks BIND9=>named-checkconf;;Cek sintaks Apache=>apache2ctl configtest;;Lihat port yang listen=>ss -tulpn;;Lihat tabel routing=>ip route show;;Daftarkan user Samba=>smbpasswd -a
+l||Layanan dan fungsi||Cocokkan paket layanan dengan fungsinya.||vsftpd=>Transfer file (FTP);;bind9=>DNS server;;isc-dhcp-server=>Pembagi IP otomatis;;postfix=>Mengirim email (SMTP);;dovecot=>Menerima email (IMAP/POP3);;samba=>Berbagi file ke Windows
+l||Hak akses numerik||Cocokkan mode numerik dengan artinya.||755=>Pemilik rwx, lainnya r-x;;644=>Pemilik rw-, lainnya r--;;600=>Hanya pemilik rw-;;777=>Semua pengguna rwx (berisiko);;700=>Hanya pemilik rwx;;640=>Pemilik rw-, grup r--
+w||Cmdlet PowerShell||Cocokkan cmdlet dengan fungsinya.||Get-SmbShare=>Daftar folder bersama;;Get-Website=>Daftar situs IIS;;Get-ADUser -Filter *=>Daftar pengguna AD;;Get-Volume=>Kapasitas volume disk;;iisreset=>Restart IIS;;Get-ADDomain=>Informasi domain
+w||Fitur dan peran||Cocokkan nama fitur Windows Server dengan perannya.||Web-Server=>IIS (web server);;FS-NFS-Service=>Berbagi file NFS;;AD-Domain-Services=>Domain Controller AD DS;;ADLDS=>Layanan LDAP ringan;;Routing=>VPN/Remote Access;;DHCP=>Pembagi IP otomatis
+w||Kebutuhan dan perintah||Cocokkan kebutuhan administrator dengan perintahnya.||Izin tulis grup pada folder=>icacls /grant Users:M;;Melihat daftar hak akses=>Get-Acl;;Membuat folder baru=>New-Item -ItemType Directory;;Membagikan folder lewat jaringan=>New-SmbShare;;Menjadikan server domain controller=>Install-ADDSForest;;Membuat OU=>New-ADOrganizationalUnit
+c||Mode IOS||Cocokkan mode IOS dengan prompt-nya.||User EXEC=>R1>;;Privileged EXEC=>R1#;;Konfigurasi global=>R1(config)#;;Konfigurasi interface=>R1(config-if)#;;Konfigurasi line=>R1(config-line)#;;Konfigurasi subinterface=>R1(config-subif)#
+c||Perintah Cisco||Cocokkan perintah Cisco dengan fungsinya.||enable secret=>Password terenkripsi mode privileged;;hostname=>Nama perangkat;;no shutdown=>Mengaktifkan interface;;ip route=>Membuat static route;;write memory=>Menyimpan ke startup-config;;exit=>Naik satu level mode
+m||Perintah MikroTik||Cocokkan perintah MikroTik dengan fungsinya.||/ip address add=>Memberi IP pada interface;;/ip dhcp-client add=>Mengambil IP otomatis dari ISP;;/ip firewall nat add action=masquerade=>Membagi internet ke LAN;;/ip dns set servers=>Mengatur DNS server;;/ping=>Menguji konektivitas;;/ip route print=>Melihat tabel routing
+m||Gejala MikroTik||Cocokkan gejala dengan penyebabnya.||Client dapat IP tetapi tidak ada internet=>NAT masquerade belum dibuat;;google.com gagal tetapi 8.8.8.8 berhasil=>DNS belum diatur;;ether1 tidak memiliki IP WAN=>DHCP client belum aktif;;Client tidak mendapat IP dari router=>DHCP server belum dibuat;;Ping ke gateway LAN gagal=>IP atau interface LAN salah;;Masquerade tidak berfungsi=>out-interface salah
+`;
+    function matchQ(g, mod, q, pairs) {
+      const p = shuffleArr(pairs), use = p.slice(0, 5), ex = p[5];
+      return { kind: "match", t: "match", g: GCODE[g] || g, mod, q, L: use.map(x => x[0]), R: shuffleArr([...use.map((x, i) => ({ t: x[1], id: i })), ...(ex ? [{ t: ex[1], id: -1 }] : [])]) };
+    }
+    fbRows(MATCH_DATA).forEach(([g, mod, q, pr]) => { const pairs = pr.split(";;").map(x => x.split("=>")); fbAdd("match", g, () => matchQ(g, mod, q, pairs)); });
+    // pencocokan otomatis: tugas ↔ perintah dari langkah materi
+    const cleanHint = h => h.replace(/\s*\([^)]*(?:diterima|boleh|juga benar)[^)]*\)/gi, "").replace(/^Tahap \d+( \(pengujian\))?:\s*/i, "");
+    ["linux", "linux", "linux", "windows", "windows", "cisco", "mikrotik"].forEach(gid => fbAdd("match", gid, () => {
+      const seen = new Set(), pool = [];
+      shuffleArr(MODULES.filter(m => m.os === gid).flatMap(m => m.steps)).forEach(s => { if (!seen.has(s.cmd)) { seen.add(s.cmd); pool.push([cleanHint(s.hint), s.cmd]); } });
+      return matchQ(gid, groupOf(gid).label, "Cocokkan setiap tugas dengan perintah yang paling tepat.", pool.slice(0, 6));
+    }));
+
+    // ---------- 4. Ketik perintah ----------
+    const TYPE_DATA = `
+l||Jaringan||Ping ke 8.8.8.8 berhasil tetapi nama domain tidak dapat di-resolve. Ketik perintah untuk menampilkan konfigurasi DNS resolver server.||cat /etc/resolv.conf
+l||SSH||Anda menduga layanan SSH tidak mendengarkan pada port 22. Ketik satu perintah untuk menampilkan semua port yang sedang listen beserta prosesnya.||ss -tulpn
+l||Apache||Sebelum me-restart Apache setelah mengubah konfigurasi, ketik perintah untuk menguji sintaksnya.||apache2ctl configtest
+l||DHCP||Ketik perintah untuk menguji sintaks file dhcpd.conf tanpa menjalankan layanan.||dhcpd -t
+l||DNS||Ketik perintah untuk memeriksa sintaks konfigurasi utama BIND9.||named-checkconf
+l||Hak Akses||File /tmp/skrip_lab.sh harus dapat dijalankan pemilik, dapat dibaca semua orang, dan hanya pemilik yang boleh mengubah. Ketik perintah chmod numeriknya.||chmod 755 /tmp/skrip_lab.sh
+l||Hak Akses||Ubah pemilik dan grup file /tmp/skrip_lab.sh menjadi root:root. Ketik perintahnya.||chown root:root /tmp/skrip_lab.sh
+l||Iptables||Agar SSH tetap aman saat kebijakan DROP diterapkan, ketik aturan iptables yang mengizinkan TCP port 22 masuk.||iptables -A INPUT -p tcp --dport 22 -j ACCEPT
+l||Iptables||Server Linux berfungsi sebagai router dengan WAN pada eth0. Ketik aturan NAT agar client LAN dapat internet.||iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+l||Samba||Daftarkan user Linux siswa ke database Samba. Ketik perintahnya.||smbpasswd -a siswa
+l||Network||Anda mengubah netplan dari jarak jauh dan khawatir terputus. Ketik perintah yang menerapkan konfigurasi dengan batas waktu konfirmasi dan rollback otomatis.||netplan try
+l||Email||Ketik perintah untuk mengubah parameter myhostname Postfix menjadi mail.smk.local.||postconf -e 'myhostname = mail.smk.local'
+w||AD DS||Ketik perintah PowerShell untuk menampilkan seluruh pengguna Active Directory.||Get-ADUser -Filter *
+w||IIS||Layanan IIS perlu dimulai ulang. Ketik perintahnya.||iisreset
+w||NTFS||Beri grup Users hak Modify pada C:\\DataDivisi. Ketik perintahnya.||icacls C:\\DataDivisi /grant Users:M
+w||File Storage||Tampilkan daftar folder yang sedang dibagikan melalui SMB. Ketik perintahnya.||Get-SmbShare
+w||Active Directory||Server sudah memiliki role AD DS. Ketik perintah untuk membuat forest baru dengan domain smk.local.||Install-ADDSForest -DomainName smk.local
+c||Cisco||Ketik perintah di mode interface untuk mengaktifkan interface yang administratively down.||no shutdown
+c||Cisco||Ketik perintah untuk menyimpan running-config ke startup-config.||write memory ## copy running-config startup-config
+c||Cisco||Buat default route (semua tujuan) melalui next-hop 192.168.100.2. Ketik perintahnya.||ip route 0.0.0.0 0.0.0.0 192.168.100.2
+m||MikroTik||Tampilkan daftar alamat IP pada semua interface MikroTik. Ketik perintahnya.||/ip address print
+m||MikroTik||Buat aturan NAT agar LAN dapat internet lewat WAN ether1. Ketik perintah lengkapnya.||/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade
+m||MikroTik||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik perintahnya.||/ping 8.8.8.8 count=4
+`;
+    fbRows(TYPE_DATA).forEach(([g, mod, q, a]) => fbAdd("type", g, () => ({ kind: "type", t: "type", g: GCODE[g], mod, q, ans: a.split("##").map(x => x.trim()) })));
+    (() => {
+      const seen = new Set();
+      MODULES.forEach(m => m.steps.forEach((st, i) => {
+        const h = cleanHint(st.hint);
+        if (seen.has(h)) return; seen.add(h);
+        fbAdd("type", m.os, () => ({ kind: "type", t: "type", g: m.os, mod: m.title,
+          q: `Anda mengerjakan materi “${m.title}”.${i > 0 ? ` Langkah sebelumnya sudah selesai: ${m.steps[i - 1].cmd}.` : ""} Tugas berikutnya: ${h} Ketik perintah yang tepat.`, ans: [st.cmd] }));
+      }));
+    })();
+    function typedOk(q, text) {
+      const probe = (MODULES.find(m => m.os === q.g) || {}).id, keep = currentModuleId;
+      currentModuleId = probe;
+      try { return q.ans.some(a => { const r = evaluateCommand(text, a); return r.match && !/^Mendekati/.test(r.label || ""); }); }
+      finally { currentModuleId = keep; }
+    }
+
+    // ---------- 5. Simulasi percobaan ----------
+    function mkSim(g, mod, q, init, exec, goals, sol, prompt) {
+      const obj = { kind: "sim", t: "sim", g, mod, q, init, s: init(), exec, goals, sol, prompt };
+      // tujuan yang sudah terpenuhi sejak awal tidak dihitung sebagai poin
+      obj.base = goals.map(x => { try { return !!x[1](obj.s); } catch (e) { return false; } });
+      return obj;
+    }
+    function simRun(q, raw) {
+      let c = raw.trim().toLowerCase().replace(/\s+/g, " ");
+      if (q.g !== "cisco") c = c.replace(/^sudo /, "").replace(/ -y\b/g, "");
+      if (q.g === "mikrotik") c = c.replace(/^\//, "");
+      if (q.g === "cisco") c = ciscoNorm(c.replace(/^sh /, "show "));
+      const out = q.exec(q.s, c, raw);
+      if (out !== null && out !== undefined) return out;
+      const w = raw.trim().split(" ")[0];
+      return q.g === "linux" ? `bash: ${w}: perintah tidak tersedia pada simulasi ini` : q.g === "windows" ? `${w} : perintah tidak dikenali pada simulasi ini.` : q.g === "cisco" ? "% Invalid input detected at '^' marker." : "bad command name (line 1 column 1)";
+    }
+    function simPrompt(q) { return typeof q.prompt === "function" ? q.prompt(q.s) : q.prompt; }
+    function simScore(q) {
+      const idx = q.goals.map((g, k) => k).filter(k => !q.base[k]);
+      if (!idx.length) return 0;
+      return idx.filter(k => { try { return !!q.goals[k][1](q.s); } catch (e) { return false; } }).length / idx.length;
+    }
+
+    function svcSim(pkg, svc, label) {
+      const v = Math.random() < 0.5 ? 0 : 1;
+      const init = () => ({ inst: v, run: 0, en: 0 });
+      const nm = svc === "ssh" ? "(?:ssh|sshd)" : svc;
+      const q = v ? `Paket ${pkg} sudah ada di server sekolah, tetapi setelah reboot layanan ${svc} mati dan tidak aktif otomatis. Hidupkan layanannya sekarang dan pastikan aktif otomatis setiap boot.`
+                  : `Server Ubuntu baru belum memiliki layanan ${label}. Pasang paket ${pkg}, pastikan layanan ${svc} berjalan, dan aktif otomatis saat boot.`;
+      const rules = [
+        [/^apt(?:-get)? update$/, () => "Hit:1 http://archive.ubuntu.com/ubuntu jammy InRelease\nReading package lists... Done"],
+        [new RegExp("^apt(?:-get)? install (?:[a-z0-9.-]+ )*" + pkg + "(?: [a-z0-9.-]+)*$"), s => { s.inst = 1; s.run = 1; s.en = 1; return `Setting up ${pkg} ...\nLayanan ${svc} dijalankan otomatis.`; }],
+        [new RegExp("^systemctl (?:start|restart) " + nm + "$"), s => { if (!s.inst) return `Failed to start ${svc}.service: Unit ${svc}.service not found.`; s.run = 1; return ""; }],
+        [new RegExp("^systemctl stop " + nm + "$"), s => { s.run = 0; return ""; }],
+        [new RegExp("^systemctl enable --now " + nm + "$"), s => { if (!s.inst) return `Failed to enable unit: Unit file ${svc}.service does not exist.`; s.en = 1; s.run = 1; return `Created symlink /etc/systemd/system/multi-user.target.wants/${svc}.service`; }],
+        [new RegExp("^systemctl enable " + nm + "$"), s => { if (!s.inst) return `Failed to enable unit: Unit file ${svc}.service does not exist.`; s.en = 1; return `Created symlink /etc/systemd/system/multi-user.target.wants/${svc}.service`; }],
+        [new RegExp("^systemctl disable " + nm + "$"), s => { s.en = 0; return ""; }],
+        [new RegExp("^systemctl status " + nm + "$"), s => s.inst ? `● ${svc}.service\n     Loaded: loaded (/lib/systemd/system/${svc}.service; ${s.en ? "enabled" : "disabled"})\n     Active: ${s.run ? "active (running)" : "inactive (dead)"}` : `Unit ${svc}.service could not be found.`]
+      ];
+      return mkSim("linux", label, q, init, (s, c) => { for (const [re, fn] of rules) { if (re.test(c)) return fn(s); } return null; },
+        [["Paket terpasang", s => s.inst], ["Layanan berjalan", s => s.inst && s.run], ["Aktif otomatis saat boot", s => s.inst && s.en]],
+        v ? [`systemctl enable --now ${svc}`] : [`apt install ${pkg}`], "siswa@server:~$");
+    }
+    [["openssh-server", "ssh", "SSH"], ["apache2", "apache2", "Web Server Apache"], ["vsftpd", "vsftpd", "FTP"], ["bind9", "bind9", "DNS"], ["isc-dhcp-server", "isc-dhcp-server", "DHCP"], ["samba", "smbd", "Samba"], ["postfix", "postfix", "Email (SMTP)"], ["dovecot-imapd", "dovecot", "Email (IMAP)"]]
+      .forEach(([pkg, svc, label]) => fbAdd("sim", "l", () => svcSim(pkg, svc, label)));
+
+    fbAdd("sim", "l", () => {
+      const f = ["laporan_nilai.txt", "data_siswa.csv", "rekap_absen.txt"][fRnd(3)], path = "/srv/data/" + f;
+      return mkSim("linux", "Hak Akses", `File ${path} dimiliki root dengan mode 600. Atur agar pemilik (root) dapat membaca dan menulis sedangkan pengguna lain hanya dapat membaca (gunakan mode numerik), lalu verifikasi hasilnya dengan ls -l.`,
+        () => ({ mode: "600", owner: "root", ls: 0 }),
+        (s, c) => {
+          let m;
+          if ((m = new RegExp("^chmod ([0-7]{3}) " + path.replace(/\./g, "\\.") + "$").exec(c))) { s.mode = m[1]; return ""; }
+          if ((m = new RegExp("^chown (\\S+) " + path.replace(/\./g, "\\.") + "$").exec(c))) { s.owner = m[1].split(":")[0]; return ""; }
+          if (/^ls -l(?:a)?(?: \/srv\/data(?:\/\S+)?)?$/.test(c)) { s.ls = 1; const p = [...s.mode].map(x => (x & 4 ? "r" : "-") + (x & 2 ? "w" : "-") + (x & 1 ? "x" : "-")).join(""); return `-${p} 1 ${s.owner} root 120 Dec 12 09:00 ${f}`; }
+          return null;
+        },
+        [["Mode file 644", s => s.mode === "644"], ["Pemilik tetap root", s => s.owner === "root"], ["Hasil diverifikasi dengan ls -l", s => s.ls]],
+        [`chmod 644 ${path}`, "ls -l"], "siswa@server:~$");
+    });
+    fbAdd("sim", "l", () => {
+      const X = 10 + fRnd(80), net = `192.168.${X}`;
+      return mkSim("linux", "Jaringan Server", `Server baru belum punya IP. Jaringan ${net}.0/24 dengan gateway ${net}.1. Beri IP statis (bukan .1) pada ens33, atur default gateway dan DNS 8.8.8.8, lalu uji ping ke 8.8.8.8 dan google.com.`,
+        () => ({ ip: "", pl: 0, gw: "", dns: "", p8: 0, pg: 0 }),
+        (s, c) => {
+          let m;
+          if ((m = /^ip (?:addr|address|a) add (\S+)\/(\d+) dev ens33$/.exec(c))) { if (fIpn(m[1]) == null) return "Error: any valid prefix is expected"; s.ip = m[1]; s.pl = +m[2]; return ""; }
+          if ((m = /^ip route add default via (\S+)$/.exec(c))) { if (!s.ip || !fInN(m[1], s.ip, s.pl)) return "Error: Nexthop has invalid gateway."; s.gw = m[1]; return ""; }
+          if ((m = /^resolvectl dns ens33 (\S+)$/.exec(c))) { s.dns = m[1]; return ""; }
+          if (/^ip (?:addr|address|a)$/.test(c)) return `2: ens33: <BROADCAST,MULTICAST,UP,LOWER_UP>` + (s.ip ? `\n    inet ${s.ip}/${s.pl} scope global ens33` : "");
+          if ((m = /^ping (?:-c \d+ )?(\S+)(?: -c \d+)?$/.exec(c))) {
+            const t = m[1];
+            if (!s.ip) return "ping: connect: Network is unreachable";
+            if (t === net + ".1") return `64 bytes from ${t}: icmp_seq=1 ttl=64 time=0.5 ms\n--- ${t} ping statistics ---\n0% packet loss`;
+            if (!s.gw) return "ping: connect: Network is unreachable";
+            if (t === "8.8.8.8") { s.p8 = 1; return "64 bytes from 8.8.8.8: icmp_seq=1 ttl=117 time=12 ms\n--- 8.8.8.8 ping statistics ---\n0% packet loss"; }
+            if (t === "google.com") { if (!s.dns) return "ping: google.com: Temporary failure in name resolution"; s.pg = 1; return "64 bytes from google.com (142.250.4.100): icmp_seq=1 ttl=117 time=14 ms\n0% packet loss"; }
+            return "From " + s.ip + " icmp_seq=1 Destination Host Unreachable";
+          }
+          return null;
+        },
+        [["IP statis di jaringan yang benar", s => s.ip && fInN(s.ip, net + ".0", 24) && s.ip !== net + ".1" && s.pl === 24], ["Default gateway benar", s => s.gw === net + ".1"], ["DNS 8.8.8.8 terpasang", s => s.dns === "8.8.8.8"], ["Ping 8.8.8.8 berhasil", s => s.p8], ["Ping google.com berhasil", s => s.pg]],
+        [`ip addr add ${net}.10/24 dev ens33`, `ip route add default via ${net}.1`, "resolvectl dns ens33 8.8.8.8", "ping -c 2 8.8.8.8", "ping -c 2 google.com"], "siswa@server:~$");
+    });
+    fbAdd("sim", "l", () => mkSim("linux", "Iptables", "Server tidak boleh memutus sesi admin. Izinkan SSH (TCP 22) dan HTTP (TCP 80) pada rantai INPUT, baru kemudian ubah kebijakan default INPUT menjadi DROP. Periksa hasilnya dengan iptables -L -n.",
+      () => ({ ssh: 0, http: 0, pol: "ACCEPT", lost: 0, listed: 0 }),
+      (s, c) => {
+        let m;
+        if ((m = /^iptables -a input -p tcp --dport (\d+) -j accept$/.exec(c))) { if (m[1] === "22") s.ssh = 1; if (m[1] === "80") s.http = 1; return ""; }
+        if (/^iptables -p input drop$/.test(c)) { s.pol = "DROP"; if (!s.ssh) { s.lost = 1; return "Koneksi SSH Anda terputus! (simulasi: aturan ACCEPT port 22 belum ada)"; } return ""; }
+        if (/^iptables -l(?: -n)?$|^iptables -nl$/.test(c)) { s.listed = 1; return `Chain INPUT (policy ${s.pol})\n` + (s.ssh ? "ACCEPT tcp -- anywhere anywhere tcp dpt:22\n" : "") + (s.http ? "ACCEPT tcp -- anywhere anywhere tcp dpt:80" : ""); }
+        return null;
+      },
+      [["SSH (22) diizinkan", s => s.ssh], ["HTTP (80) diizinkan", s => s.http], ["Kebijakan INPUT DROP tanpa memutus SSH", s => s.pol === "DROP" && !s.lost]],
+      ["iptables -A INPUT -p tcp --dport 22 -j ACCEPT", "iptables -A INPUT -p tcp --dport 80 -j ACCEPT", "iptables -P INPUT DROP", "iptables -L -n"], "siswa@server:~$"));
+    fbAdd("sim", "l", () => mkSim("linux", "Apache", "Anda baru mengubah konfigurasi Apache. Pastikan sintaksnya benar SEBELUM layanan di-restart, lalu restart apache2.",
+      () => ({ tested: 0, restarted: 0, order: 0 }),
+      (s, c) => {
+        if (/^apache2ctl configtest$/.test(c)) { s.tested = 1; return "Syntax OK"; }
+        if (/^systemctl restart apache2$/.test(c)) { s.restarted = 1; s.order = s.tested; return ""; }
+        return null;
+      },
+      [["Sintaks diuji dengan configtest", s => s.tested], ["Apache di-restart", s => s.restarted], ["Pengujian dilakukan sebelum restart", s => s.restarted && s.order]],
+      ["apache2ctl configtest", "systemctl restart apache2"], "siswa@server:~$"));
+
+    // Windows
+    fbAdd("sim", "w", () => {
+      const X = 10 + fRnd(80), net = `192.168.${X}`;
+      return mkSim("windows", "IP Statis Windows", `Windows Server baru dipasang. Beri nama komputer SRV-TJKT, IP statis ${net}.x/24 (bukan .1) dengan gateway ${net}.1 pada adapter Ethernet0, dan DNS 8.8.8.8.`,
+        () => ({ host: "", ip: "", gw: "", dns: "" }),
+        (s, c) => {
+          const { cmd, p, pos } = psParse(c);
+          if (cmd === "rename-computer") { const n = p.newname || pos[0]; if (!n || n === true) return "Rename-Computer : NewName diperlukan."; s.host = n; return "WARNING: perubahan berlaku setelah komputer di-restart."; }
+          if (cmd === "new-netipaddress") { if (p.interfacealias !== "ethernet0") return "No MSFT_NetAdapter objects found (gunakan -InterfaceAlias Ethernet0)."; if (fIpn(p.ipaddress) == null || !(+p.prefixlength >= 8)) return "Invalid IPAddress atau PrefixLength."; s.ip = p.ipaddress; s.pl = +p.prefixlength; s.gw = p.defaultgateway || ""; return `IPAddress : ${s.ip}\nPrefixLength : ${s.pl}`; }
+          if (cmd === "set-dnsclientserveraddress") { if (p.interfacealias !== "ethernet0") return "No MSFT_DNSClientServerAddress objects found."; s.dns = String(p.serveraddresses).split(",")[0]; return ""; }
+          if (cmd === "ipconfig") return `IPv4 Address. . . : ${s.ip || "169.254.37.12"}\nDefault Gateway . : ${s.gw}`;
+          return null;
+        },
+        [["Nama komputer SRV-TJKT", s => s.host === "srv-tjkt"], ["IP statis dan gateway benar", s => s.ip && fInN(s.ip, net + ".0", 24) && s.ip !== net + ".1" && s.gw === net + ".1"], ["DNS 8.8.8.8", s => s.dns === "8.8.8.8"]],
+        ["Rename-Computer -NewName SRV-TJKT", `New-NetIPAddress -InterfaceAlias Ethernet0 -IPAddress ${net}.10 -PrefixLength 24 -DefaultGateway ${net}.1`, "Set-DnsClientServerAddress -InterfaceAlias Ethernet0 -ServerAddresses 8.8.8.8"], "PS C:\\>");
+    });
+    fbAdd("sim", "w", () => mkSim("windows", "Folder Bersama", "Buat folder C:\\Data, bagikan dengan nama share Data, lalu beri grup Users hak Modify pada folder tersebut.",
+      () => ({ dir: 0, share: 0, acl: 0 }),
+      (s, c) => {
+        if (/^new-item (?:-itemtype directory -path c:\\data|-path c:\\data -itemtype directory)$/.test(c) || /^mkdir c:\\data$/.test(c)) { s.dir = 1; return "Directory: C:\\\n\nd----- Data"; }
+        if (/^new-smbshare (?:-name data -path c:\\data|-path c:\\data -name data)$/.test(c)) { if (!s.dir) return "New-SmbShare : The system cannot find the path specified."; s.share = 1; return "Name  ScopeName  Path\nData  *          C:\\Data"; }
+        if (/^icacls c:\\data \/grant users:(?:\(oi\)\(ci\))?\(?m\)?$/.test(c)) { if (!s.dir) return "C:\\Data: The system cannot find the file specified."; s.acl = 1; return "Successfully processed 1 files; Failed processing 0 files"; }
+        if (/^get-smbshare$/.test(c)) return "Name   Path~".replace("~", "") + (s.share ? "\nData   C:\\Data" : "");
+        return null;
+      },
+      [["Folder C:\\Data dibuat", s => s.dir], ["Share Data dibuat", s => s.share], ["Hak Modify untuk Users", s => s.acl]],
+      ["New-Item -ItemType Directory -Path C:\\Data", "New-SmbShare -Name Data -Path C:\\Data", "icacls C:\\Data /grant Users:M"], "PS C:\\>"));
+    fbAdd("sim", "w", () => mkSim("windows", "Active Directory", "Bangun domain smk.local: pasang role AD DS, promosikan server menjadi domain controller, lalu buat OU bernama TJKT.",
+      () => ({ feat: 0, forest: 0, ou: 0 }),
+      (s, c) => {
+        const { cmd, p } = psParse(c);
+        if (cmd === "install-windowsfeature") { if (/ad-domain-services/.test(c)) { s.feat = 1; return "Success Restart Needed Exit Code      Feature Result\nTrue    No             Success        {Active Directory Domain Services}"; } return "Install-WindowsFeature : nama fitur tidak didukung pada simulasi ini."; }
+        if (cmd === "install-addsforest") { if (!s.feat) return "Install-ADDSForest : The term is not recognized (role AD DS belum dipasang)."; if (p.domainname !== "smk.local") return "Install-ADDSForest : DomainName tidak sesuai."; s.forest = 1; return "Forest smk.local berhasil dibuat."; }
+        if (cmd === "new-adorganizationalunit") { if (!s.forest) return "New-ADOrganizationalUnit : Unable to contact the server (domain belum dibuat)."; if (p.name === "tjkt") { s.ou = 1; return "OU TJKT dibuat."; } return "OU dibuat (nama bukan TJKT)."; }
+        return null;
+      },
+      [["Role AD DS terpasang", s => s.feat], ["Domain smk.local dibuat", s => s.forest], ["OU TJKT dibuat", s => s.ou]],
+      ["Install-WindowsFeature AD-Domain-Services -IncludeManagementTools", "Install-ADDSForest -DomainName smk.local", "New-ADOrganizationalUnit -Name TJKT"], "PS C:\\>"));
+    fbAdd("sim", "w", () => mkSim("windows", "Web Server IIS", "Pasang IIS (Web-Server), tampilkan daftar situs web, lalu restart layanan IIS.",
+      () => ({ feat: 0, viewed: 0, reset: 0 }),
+      (s, c) => {
+        const { cmd } = psParse(c);
+        if (cmd === "install-windowsfeature") { if (/web-server/.test(c)) { s.feat = 1; return "Success Restart Needed Exit Code      Feature Result\nTrue    No             Success        {Web Server (IIS)}"; } return "Install-WindowsFeature : nama fitur tidak didukung pada simulasi ini."; }
+        if (cmd === "get-website") { if (!s.feat) return "Get-Website : The term is not recognized (IIS belum dipasang)."; s.viewed = 1; return "Name              State    Bindings\nDefault Web Site  Started  http *:80:"; }
+        if (cmd === "iisreset") { if (!s.feat) return "iisreset : The term is not recognized (IIS belum dipasang)."; s.reset = 1; return "Internet services successfully restarted"; }
+        return null;
+      },
+      [["IIS terpasang", s => s.feat], ["Daftar situs ditampilkan", s => s.viewed], ["IIS di-restart", s => s.reset]],
+      ["Install-WindowsFeature Web-Server -IncludeManagementTools", "Get-Website", "iisreset"], "PS C:\\>"));
+
+    // Cisco Packet Tracer
+    function ciscoExec(s, c) {
+      let m;
+      const err = "% Invalid input detected at '^' marker.";
+      if (c === "enable") { if (s.mode === "user") s.mode = "priv"; return ""; }
+      if (c === "configure terminal") { if (s.mode !== "priv") return err; s.mode = "config"; return "Enter configuration commands, one per line. End with CNTL/Z."; }
+      if ((m = /^hostname (\S+)$/.exec(c))) { if (s.mode !== "config") return err; s.host = m[1]; return ""; }
+      if ((m = /^enable secret (\S+)$/.exec(c))) { if (s.mode !== "config") return err; s.secret = m[1]; return ""; }
+      if (/^interface gigabitethernet0\/0$/.test(c)) { if (s.mode !== "config") return err; s.mode = "if"; return ""; }
+      if ((m = /^ip address (\S+) (\S+)$/.exec(c))) { if (s.mode !== "if") return err; s.ip = m[1]; s.mask = m[2]; return ""; }
+      if (c === "no shutdown") { if (s.mode !== "if") return err; s.up = 1; return "%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up"; }
+      if ((m = /^ip route (\S+) (\S+) (\S+)$/.exec(c))) { if (s.mode !== "config") return err; (s.routes = s.routes || []).push([m[1], m[2], m[3]].join(" ")); return ""; }
+      if (c === "exit") { s.mode = s.mode === "if" ? "config" : s.mode === "config" ? "priv" : s.mode === "priv" ? "user" : "user"; return ""; }
+      if (c === "end") { if (s.mode === "if" || s.mode === "config") s.mode = "priv"; return ""; }
+      if (c === "write memory") { if (s.mode === "user") return err; s.saved = 1; return "Building configuration...\n[OK]"; }
+      if (c === "show ip interface brief") { if (s.mode === "user") return err; return `Interface          IP-Address     OK? Method Status                Protocol\nGigabitEthernet0/0 ${s.ip || "unassigned"} YES manual ${s.up ? "up                    up" : "administratively down down"}`; }
+      if (c === "show ip route") { if (s.mode === "user") return err; s.viewed = 1; return "Codes: C - connected, S - static\n" + (s.ip ? `C    ${s.ip} is directly connected, GigabitEthernet0/0\n` : "") + (s.routes || []).map(r => `S    ${r.split(" ")[0]}/24 [1/0] via ${r.split(" ")[2]}`).join("\n"); }
+      return null;
+    }
+    const ciscoPrompt = s => { const h = (s.host || "router").toUpperCase().replace(/^ROUTER$/, "Router"); return h + ({ user: ">", priv: "#", config: "(config)#", if: "(config-if)#" })[s.mode]; };
+    fbAdd("sim", "c", () => {
+      const X = 10 + fRnd(80);
+      return mkSim("cisco", "Cisco Packet Tracer", `Konfigurasi router baru: beri hostname R1, password privileged terenkripsi tjkt123, alamat 192.168.${X}.1 255.255.255.0 pada GigabitEthernet0/0, aktifkan interface, lalu simpan konfigurasi. Mulai dari mode user (boleh memakai singkatan IOS).`,
+        () => ({ mode: "user", host: "", secret: "", ip: "", mask: "", up: 0, saved: 0 }), ciscoExec,
+        [["Hostname R1", s => s.host === "r1"], ["Enable secret tjkt123", s => s.secret === "tjkt123"], ["IP interface benar", s => s.ip === `192.168.${X}.1` && s.mask === "255.255.255.0"], ["Interface aktif (no shutdown)", s => s.up], ["Konfigurasi disimpan", s => s.saved]],
+        ["enable", "configure terminal", "hostname R1", "enable secret tjkt123", "interface gigabitethernet0/0", `ip address 192.168.${X}.1 255.255.255.0`, "no shutdown", "end", "write memory"], ciscoPrompt);
+    });
+    fbAdd("sim", "c", () => {
+      const Y = 21 + fRnd(60);
+      return mkSim("cisco", "Static Route Cisco", `R1 terhubung ke R2 (next-hop 192.168.100.2). Buat static route ke LAN R2 yaitu 192.168.${Y}.0/24, periksa dengan show ip route, lalu simpan konfigurasi. Mulai dari mode user.`,
+        () => ({ mode: "user", host: "R1", routes: [], viewed: 0, saved: 0, ip: "192.168.10.1" }), ciscoExec,
+        [["Static route benar", s => (s.routes || []).includes(`192.168.${Y}.0 255.255.255.0 192.168.100.2`)], ["Tabel routing diperiksa", s => s.viewed], ["Konfigurasi disimpan", s => s.saved]],
+        ["enable", "configure terminal", `ip route 192.168.${Y}.0 255.255.255.0 192.168.100.2`, "end", "show ip route", "write memory"], ciscoPrompt);
+    });
+
+    // MikroTik
+    fbAdd("sim", "m", () => {
+      const X = 10 + fRnd(80);
+      return mkSim("mikrotik", "MikroTik", `Router MikroTik baru: ether1 ke ISP, ether2 ke LAN. Beri IP 192.168.${X}.1/24 pada ether2, aktifkan DHCP client pada ether1, dan buat NAT masquerade agar LAN dapat internet.`,
+        () => ({ addr: "", ifc: "", dc: "", dcOn: 0, nat: null }),
+        (s, c) => {
+          let m;
+          if ((m = /^ip address add (.*)$/.exec(c))) { const k = fKv(m[1]); s.addr = k.address || ""; s.ifc = k.interface || ""; return ""; }
+          if ((m = /^ip dhcp-client add (.*)$/.exec(c))) { const k = fKv(m[1]); s.dc = k.interface || ""; s.dcOn = k.disable !== "yes" ? 1 : 0; return ""; }
+          if ((m = /^ip firewall nat add (.*)$/.exec(c))) { s.nat = fKv(m[1]); return ""; }
+          if (/^ip address print$/.test(c)) return `# ADDRESS  NETWORK  INTERFACE\n0 ${s.addr || "-"}  ${s.ifc || "-"}`;
+          if (/^ip firewall nat print$/.test(c)) return s.nat ? `0 chain=${s.nat.chain} action=${s.nat.action} out-interface=${s.nat["out-interface"]}` : "(kosong)";
+          return null;
+        },
+        [["IP LAN pada ether2", s => s.addr === `192.168.${X}.1/24` && s.ifc === "ether2"], ["DHCP client aktif pada ether1", s => s.dc === "ether1" && s.dcOn], ["NAT masquerade pada ether1", s => s.nat && s.nat.chain === "srcnat" && s.nat.action === "masquerade" && s.nat["out-interface"] === "ether1"]],
+        [`/ip address add address=192.168.${X}.1/24 interface=ether2`, "/ip dhcp-client add interface=ether1 disable=no", "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade"], "[admin@MikroTik] >");
+    });
+    fbAdd("sim", "m", () => mkSim("mikrotik", "MikroTik", "Router MikroTik online (WAN sudah ber-IP) tetapi /ping google.com gagal. Atur DNS server 8.8.8.8 dengan allow-remote-requests=yes, uji /ping 8.8.8.8, lalu uji /ping google.com sampai berhasil.",
+      () => ({ dns: "", allow: 0, p8: 0, pg: 0 }),
+      (s, c) => {
+        let m;
+        if ((m = /^ip dns set (.*)$/.exec(c))) { const k = fKv(m[1]); if (k.servers) s.dns = k.servers; s.allow = k["allow-remote-requests"] === "yes" ? 1 : s.allow; return ""; }
+        if (/^ping 8\.8\.8\.8(?: count=\d+)?$/.test(c)) { s.p8 = 1; return "SEQ HOST       SIZE TTL TIME\n0 8.8.8.8      56  117 12ms\nsent=4 received=4 packet-loss=0%"; }
+        if (/^ping google\.com(?: count=\d+)?$/.test(c)) { if (!s.dns) return "failure: dns name does not exist"; s.pg = 1; return "SEQ HOST            SIZE TTL TIME\n0 142.250.4.100   56  117 14ms\nsent=4 received=4 packet-loss=0%"; }
+        return null;
+      },
+      [["DNS 8.8.8.8 + allow-remote-requests", s => s.dns.includes("8.8.8.8") && s.allow], ["Ping 8.8.8.8 berhasil", s => s.p8], ["Ping google.com berhasil", s => s.pg]],
+      ["/ip dns set servers=8.8.8.8 allow-remote-requests=yes", "/ping 8.8.8.8 count=4", "/ping google.com count=4"], "[admin@MikroTik] >"));
+
+    // ---------- Penyusun ujian ----------
+    function pickMix(items, n) {
+      const sh = shuffleArr(items), chosen = [], seen = new Set();
+      sh.forEach(x => { if (chosen.length < n && !seen.has(x.k)) { seen.add(x.k); chosen.push(x); } });
+      sh.forEach(x => { if (chosen.length < n && !chosen.includes(x)) chosen.push(x); });
+      return chosen;
+    }
     function buildFinalExam() {
-      return shuffleArr(buildFinalPool()).slice(0, FINAL_COUNT).map(f => f());
+      const wajib = [];
+      ["cisco", "mikrotik"].forEach(g => {
+        const items = Object.keys(FB).flatMap(k => FB[k].filter(f => f.g === g).map(f => ({ k, f })));
+        wajib.push(...pickMix(items, 8).map(x => x.f));
+      });
+      const LW = f => f.g === "linux" || f.g === "windows";
+      const quota = { pg: 24, gambar: 12, match: 12, type: 18, sim: 18 };
+      const chosen = [];
+      let sisa = 0;
+      Object.keys(quota).forEach(k => {
+        const pool = FB[k].filter(LW), n = Math.min(quota[k], pool.length);
+        shuffleArr(pool).slice(0, n).forEach(f => chosen.push(f));
+        sisa += quota[k] - n;
+      });
+      if (sisa > 0) shuffleArr(FB.type.filter(f => LW(f) && !chosen.includes(f))).slice(0, sisa).forEach(f => chosen.push(f));
+      return shuffleArr([...wajib, ...chosen].map(f => f())).slice(0, FINAL_COUNT);
+    }
+
+    // ---------- Tampilan soal ----------
+    function renderFinalQ(q, i) {
+      const head = `<div class="fq-head"><span class="fq-n">SOAL ${i + 1} / ${finalQs.length}</span><span class="fq-tag">${KIND_LABEL[q.kind]} • ${groupOf(q.g).short} • ${escHtml(q.mod)}</span></div>`;
+      let body = `<p class="fq-q">${escHtml(q.q)}</p>`;
+      if (q.svg) body += `<div class="fq-img">${q.svg}</div>`;
+      if (q.shot) body += `<pre class="fq-code mono">${escHtml(q.shot)}</pre>`;
+      if (q.t === "pg") body += q.opts.map((o, j) => `<label class="fq-opt"><input type="radio" name="fq${i}" onchange="finalPick(${i},${j})"><span>${escHtml(o.t)}</span></label>`).join("");
+      else if (q.t === "match") body += q.L.map((l, x) => `<div class="fq-opt" style="cursor:default; justify-content:space-between; align-items:center;"><span style="flex:1;">${escHtml(l)}</span><select class="fq-sel" onchange="finalMatch(${i},${x},this.value)"><option value="">– pilih –</option>${q.R.map(r => `<option value="${r.id}">${escHtml(r.t)}</option>`).join("")}</select></div>`).join("");
+      else if (q.t === "type") body += `<input type="text" class="fq-type mono" placeholder="Ketik perintah di sini…" autocomplete="off" autocapitalize="off" spellcheck="false" oninput="finalType(${i},this.value)">`;
+      else if (q.t === "sim") body += `<div class="fsim"><div class="fsim-out mono" id="so${i}">Simulasi siap. Ketik perintah lalu tekan Enter.</div><div class="fsim-row"><span class="mono fsim-pr" id="sp${i}">${escHtml(simPrompt(q))}</span><input class="fsim-in mono" id="si${i}" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="simKey(event,${i})" placeholder="ketik perintah, Enter"></div><div class="fsim-meta"><span id="sc${i}" class="mono">0 perintah</span><button type="button" class="btn btn-sm" onclick="simReset(${i})">↺ Reset simulasi</button></div></div>`;
+      return `<article class="fq" id="fq${i}">${head}${body}</article>`;
+    }
+    function answeredQ(q, a) {
+      if (q.t === "pg") return a !== undefined;
+      if (q.t === "match") return !!a && Object.keys(a).length > 0;
+      if (q.t === "type") return !!a && a.trim() !== "";
+      return !!a && a.n > 0;
+    }
+    function scoreQ(q, a) {
+      if (q.t === "pg") return a !== undefined && q.opts[a].ok ? 1 : 0;
+      if (q.t === "match") return a ? q.L.reduce((n, _, x) => n + (String(a[x]) === String(x) ? 1 : 0), 0) / q.L.length : 0;
+      if (q.t === "type") return a && typedOk(q, a) ? 1 : 0;
+      return simScore(q);
     }
 
     function openFinal() {
@@ -2002,38 +2444,62 @@ function jsonResponse(payload) {
       document.getElementById("viewFinal").classList.remove("hidden");
       document.getElementById("finalResult").classList.add("hidden");
       document.getElementById("finalActions").classList.remove("hidden");
-
-      document.getElementById("finalQuestions").innerHTML = finalQs.map((q, i) => `
-        <article class="fq" id="fq${i}">
-          <div class="fq-head"><span class="fq-n">SOAL ${i + 1} / ${finalQs.length}</span><span class="fq-tag">${groupOf(q.os).short} • ${escHtml(q.mod)}</span></div>
-          <p class="fq-q">${escHtml(q.q)}</p>
-          ${q.quote ? `<blockquote class="fq-quote">${escHtml(q.quote)}</blockquote>` : ""}
-          ${q.code ? `<pre class="fq-code mono">${escHtml(q.code)}</pre>` : ""}
-          ${q.opts.map((o, j) => `<label class="fq-opt"><input type="radio" name="fq${i}" onchange="finalPick(${i},${j})"><span class="${q.mono ? "mono" : ""}">${escHtml(o.t)}</span></label>`).join("")}
-        </article>`).join("");
+      document.getElementById("finalQuestions").innerHTML = finalQs.map((q, i) => renderFinalQ(q, i)).join("");
       updateFinalCounter();
       window.scrollTo(0, 0);
     }
 
     function updateFinalCounter() {
-      document.getElementById("finalAnswered").textContent = `${Object.keys(finalAns).length} / ${finalQs.length} terjawab`;
+      const n = finalQs.filter((q, i) => answeredQ(q, finalAns[i])).length;
+      document.getElementById("finalAnswered").textContent = `${n} / ${finalQs.length} terjawab`;
     }
-
     function finalPick(i, j) {
       if (finalDone) return;
       finalAns[i] = j;
       document.querySelectorAll(`#fq${i} .fq-opt`).forEach((l, k) => l.classList.toggle("sel", k === j));
       updateFinalCounter();
     }
+    function finalMatch(i, x, v) {
+      if (finalDone) return;
+      const a = finalAns[i] || (finalAns[i] = {});
+      if (v === "") delete a[x]; else a[x] = v;
+      updateFinalCounter();
+    }
+    function finalType(i, v) { if (finalDone) return; finalAns[i] = v; updateFinalCounter(); }
+    function simKey(e, i) {
+      if (e.key !== "Enter" || finalDone) return;
+      const q = finalQs[i], inp = document.getElementById("si" + i), raw = inp.value.trim();
+      if (!raw) return;
+      inp.value = "";
+      const out = document.getElementById("so" + i);
+      let res;
+      try { res = simRun(q, raw); } catch (err) { res = "error: " + err.message; }
+      const a = finalAns[i] || (finalAns[i] = { n: 0 });
+      a.n += 1;
+      out.insertAdjacentHTML("beforeend", `<div class="cm">${escHtml(simPrompt(q))} ${escHtml(raw)}</div>` + (res ? `<div>${escHtml(res)}</div>` : ""));
+      out.scrollTop = out.scrollHeight;
+      document.getElementById("sp" + i).textContent = simPrompt(q);
+      document.getElementById("sc" + i).textContent = a.n + " perintah";
+      updateFinalCounter();
+    }
+    function simReset(i) {
+      if (finalDone) return;
+      const q = finalQs[i];
+      q.s = q.init();
+      finalAns[i] = { n: 0 };
+      document.getElementById("so" + i).innerHTML = "Simulasi di-reset. Ketik perintah lalu tekan Enter.";
+      document.getElementById("sp" + i).textContent = simPrompt(q);
+      document.getElementById("sc" + i).textContent = "0 perintah";
+      updateFinalCounter();
+    }
 
     function submitFinal() {
       if (finalDone || !finalQs.length) return;
-      const unanswered = finalQs.length - Object.keys(finalAns).length;
+      const unanswered = finalQs.filter((q, i) => !answeredQ(q, finalAns[i])).length;
       if (unanswered > 0 && !confirm(`${unanswered} soal belum dijawab dan dihitung salah. Kumpulkan jawaban sekarang?`)) return;
       finalDone = true;
-      let benar = 0;
-      finalQs.forEach((q, i) => { if (finalAns[i] !== undefined && q.opts[finalAns[i]].ok) benar += 1; });
-      const nilai = Math.round(benar / finalQs.length * 100);
+      const skor = finalQs.reduce((t, q, i) => t + scoreQ(q, finalAns[i]), 0);
+      const nilai = Math.round(skor / finalQs.length * 100);
       const lulus = nilai >= KKM_FINAL;
       const dur = Math.round((Date.now() - finalStart) / 1000);
       const record = {
@@ -2047,9 +2513,9 @@ function jsonResponse(payload) {
         materi: "FINAL TEST",
         durasi: formatDuration(dur),
         predikat: finalLetter(nilai),
+        epoch: Date.now(),
         nilai,
         lulus,
-        epoch: Date.now(),
         serial: `CERT-TJKT-FINAL-${studentData.nis}-${Date.now().toString().slice(-6)}`,
         synced: false
       };
@@ -2058,14 +2524,14 @@ function jsonResponse(payload) {
       saveResults(list);
       finalLastRec = record;
 
-      document.querySelectorAll("#finalQuestions input").forEach(el => { el.disabled = true; });
+      document.querySelectorAll("#finalQuestions input, #finalQuestions select, #finalQuestions button").forEach(el => { el.disabled = true; });
       document.getElementById("finalActions").classList.add("hidden");
       const box = document.getElementById("finalResult");
       box.classList.remove("hidden");
       box.classList.toggle("fail", !lulus);
       document.getElementById("finalResultTag").textContent = lulus ? "Final Test • LULUS" : "Final Test • BELUM LULUS (wajib mengulang)";
       document.getElementById("finalResultGrade").textContent = `Nilai Final: ${nilai} • Predikat ${finalLetter(nilai)}`;
-      document.getElementById("finalResultReason").textContent = `Benar ${benar} dari ${finalQs.length} soal • durasi ${formatDuration(dur)} • KKM Final ${KKM_FINAL}.` + (lulus ? ` Predikat ${finalLetter(nilai)}: selamat, Anda berhak atas sertifikat kompetensi.` : " Predikat D (tidak lulus). Silakan ulangi Final Test; soal akan diacak ulang.");
+      document.getElementById("finalResultReason").textContent = `Skor ${skor.toFixed(1)} dari ${finalQs.length} soal • durasi ${formatDuration(dur)} • KKM Final ${KKM_FINAL}.` + (lulus ? ` Predikat ${finalLetter(nilai)}: selamat, Anda berhak atas sertifikat kompetensi.` : " Predikat D (tidak lulus). Silakan ulangi Final Test; soal akan diacak ulang.");
       document.getElementById("btnFinalCert").classList.toggle("hidden", !lulus);
       document.getElementById("btnFinalRetry").classList.toggle("hidden", lulus);
       box.scrollIntoView({ behavior: "smooth", block: "center" });
