@@ -1034,7 +1034,6 @@
       <div class="badge-tag">Praktikum Sistem Administrasi Jaringan • SMK WIKRAMA BOGOR</div>
       <h1 class="reg-title">SELAMAT DATANG DI LAB VIRTUAL IT-NSA</h1>
       <p class="reg-desc">
-        Lab Virtual ini adalah Sebuah Lab yang dirancang untuk Pengembangan kemampuan Siswa dan untuk membantu Siswa dalam berlatih, Praktek secara langsung secara Virtual kapanpun dan dimanapun tanpa perlu mengunakan peralatan.
         Lengkapi identitas terlebih dahulu. Waktu mulai pengerjaan (tanggal &amp; jam) akan tercatat otomatis dan setiap materi dinilai (KKM 75). Setelah semua materi lulus, Final Test terbuka dan sertifikat kompetensi PDF diterbitkan bagi yang lulus Final Test (nilai ≥ 85).
       </p>
 
@@ -1191,7 +1190,7 @@
     </div>
     <section class="panel" style="margin-bottom:16px;">
       <h2 style="font-size:20px; font-weight:800; margin-bottom:6px;">FINAL TEST IT NETWORK SYSTEMS ADMINISTRATION</h2>
-      <p style="font-size:13px; color:var(--muted);">Soal bertipe HOTS (analisis, evaluasi, dan pemecahan masalah) dalam lima model: pilihan ganda, bergambar, mencocokkan, ketik perintah, dan simulasi percobaan. Soal diambil acak dari seluruh materi (Linux, Windows Server, Cisco Packet Tracer, dan MikroTik); Cisco dan MikroTik masing-masing 8 soal. Setiap siswa mendapat soal dan urutan jawaban yang berbeda. Jawab semua soal, lalu tekan <b>Kumpulkan Jawaban</b>. Predikat kelulusan: <b>A</b> (95–100), <b>B</b> (90–94), <b>C</b> (85–89) dan mendapat sertifikat. Nilai di bawah 85 = <b>D (tidak lulus)</b> dan wajib mengulang dengan soal yang diacak ulang.</p>
+      <p style="font-size:13px; color:var(--muted);">Soal bertipe HOTS (analisis, evaluasi, dan pemecahan masalah) dalam lima model: pilihan ganda, bergambar, mencocokkan, ketik perintah, dan simulasi percobaan. Soal diambil secara acak dari SETIAP bab/materi (Linux, Windows Server, Cisco Packet Tracer, dan MikroTik), sehingga seluruh materi yang sudah Anda kerjakan ikut diuji. Setiap siswa mendapat soal dan urutan jawaban yang berbeda. Jawab semua soal, lalu tekan <b>Kumpulkan Jawaban</b>. Predikat kelulusan: <b>A</b> (95–100), <b>B</b> (90–94), <b>C</b> (85–89) dan mendapat sertifikat. Nilai di bawah 85 = <b>D (tidak lulus)</b> dan wajib mengulang dengan soal yang diacak ulang.</p>
     </section>
     <div id="finalQuestions"></div>
     <div id="finalActions" class="final-submit">
@@ -1744,14 +1743,19 @@ function jsonResponse(payload) {
         ]
       },
       {
-        id: "mkt-01", os: "mikrotik", num: "01", title: "Pengujian Konfigurasi Dasar MikroTik", targetSec: 100,
-        desc: "Lima tahap konfigurasi dan pengujian router MikroTik RouterOS: IP LAN, DHCP client WAN, NAT masquerade, DNS, dan uji ping internet.",
+        id: "mkt-01", os: "mikrotik", num: "01", title: "Pengujian Konfigurasi Dasar MikroTik", targetSec: 180,
+        desc: "Sepuluh tahap konfigurasi dan pengujian router MikroTik RouterOS: identitas, IP LAN, DHCP client WAN, DHCP server LAN, NAT masquerade, DNS, dan uji ping internet.",
         steps: [
-          { cmd: "/ip address add address=192.168.10.1/24 interface=ether2", hint: "Tahap 1: beri IP 192.168.10.1/24 pada interface LAN ether2." },
-          { cmd: "/ip dhcp-client add interface=ether1 disable=no", hint: "Tahap 2: aktifkan DHCP client pada ether1 (sisi ISP/WAN)." },
-          { cmd: "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade", hint: "Tahap 3: buat NAT masquerade agar jaringan LAN dapat keluar ke internet." },
-          { cmd: "/ip dns set servers=8.8.8.8 allow-remote-requests=yes", hint: "Tahap 4: atur DNS server 8.8.8.8 dan izinkan permintaan DNS dari client." },
-          { cmd: "/ping google.com count=4", hint: "Tahap 5 (pengujian): uji koneksi internet dan DNS dengan ping google.com." }
+          { cmd: "/system identity set name=RB-TJKT", hint: "Tahap 1: beri nama router menjadi RB-TJKT." },
+          { cmd: "/ip address add address=192.168.10.1/24 interface=ether2", hint: "Tahap 2: beri IP 192.168.10.1/24 pada interface LAN ether2." },
+          { cmd: "/ip dhcp-client add interface=ether1 disable=no", hint: "Tahap 3: aktifkan DHCP client pada ether1 (sisi ISP/WAN)." },
+          { cmd: "/ip pool add name=pool-lan ranges=192.168.10.100-192.168.10.200", hint: "Tahap 4: buat IP pool pool-lan untuk client LAN (192.168.10.100-192.168.10.200)." },
+          { cmd: "/ip dhcp-server network add address=192.168.10.0/24 gateway=192.168.10.1 dns-server=8.8.8.8", hint: "Tahap 5: tentukan network DHCP 192.168.10.0/24 dengan gateway 192.168.10.1 dan DNS 8.8.8.8." },
+          { cmd: "/ip dhcp-server add name=dhcp-lan interface=ether2 address-pool=pool-lan disabled=no", hint: "Tahap 6: buat dan aktifkan DHCP server dhcp-lan pada ether2 memakai pool-lan." },
+          { cmd: "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade", hint: "Tahap 7: buat NAT masquerade agar jaringan LAN dapat keluar ke internet." },
+          { cmd: "/ip dns set servers=8.8.8.8 allow-remote-requests=yes", hint: "Tahap 8: atur DNS server 8.8.8.8 dan izinkan permintaan DNS dari client." },
+          { cmd: "/ping 8.8.8.8 count=4", hint: "Tahap 9 (pengujian): uji konektivitas internet dengan ping 8.8.8.8." },
+          { cmd: "/ping google.com count=4", hint: "Tahap 10 (pengujian): uji resolusi DNS dan internet dengan ping google.com." }
         ]
       }
     ];
@@ -2028,7 +2032,7 @@ m||MikroTik||Dari client, ping 8.8.8.8 berhasil tetapi ping google.com gagal. Pe
 m||MikroTik||Mengapa out-interface pada masquerade diarahkan ke ether1 (WAN), bukan ether2 (LAN)?||Paket keluar ke internet lewat ether1 sehingga alamat sumber LAN harus diterjemahkan di sana||ether2 selalu rusak||ether1 tidak memiliki IP||Agar DHCP tidak berjalan
 m||MikroTik||ether1 tidak mendapat IP dari ISP. Perintah yang diperiksa atau ditambahkan?||/ip dhcp-client add interface=ether1 disable=no||/ip address add address=192.168.10.1/24 interface=ether2||/ping google.com||/ip dns set servers=8.8.8.8
 m||MikroTik||Router dapat ping IP internet tetapi ping google.com gagal dengan pesan dns name does not exist. Artinya?||Resolusi DNS router belum diatur||Interface LAN mati||Masquerade salah||Kabel WAN putus
-m||MikroTik||Pengujian 5 tahap selesai dan /ping google.com count=4 membalas 4 dari 4. Kesimpulan paling kuat?||Koneksi WAN dan resolusi DNS router berfungsi; NAT perlu diuji dari client LAN||Firewall sudah lengkap||DHCP server aktif untuk client||Hanya jaringan LAN yang hidup
+m||MikroTik||Pengujian 10 tahap selesai dan /ping google.com count=4 membalas 4 dari 4. Kesimpulan paling kuat?||Koneksi WAN dan resolusi DNS router berfungsi; NAT perlu diuji dari client LAN||Firewall sudah lengkap||DHCP server aktif untuk client||Hanya jaringan LAN yang hidup
 `;
     fbRows(PG_DATA).forEach(([g, mod, q, ok, ...bad]) => fbAdd("pg", g, () => ({ kind: "pg", t: "pg", g: GCODE[g], mod, q, opts: shuffleArr([{ t: ok, ok: true }, ...bad.map(t => ({ t, ok: false }))]) })));
 
@@ -2382,23 +2386,64 @@ m||MikroTik||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik per
       sh.forEach(x => { if (chosen.length < n && !chosen.includes(x)) chosen.push(x); });
       return chosen;
     }
+
+    // Pemetaan soal ke bab (materi). Soal yang tidak terkait satu bab tertentu = lintas bab.
+    const BAB_MAP = {
+      "linux:Network": "lnx-10", "linux:Jaringan": "lnx-11", "linux:Routing": "lnx-11", "linux:Jaringan Server": "lnx-11",
+      "linux:SSH": "lnx-07", "linux:Apache": "lnx-12", "linux:Web Server Apache": "lnx-12", "linux:Status Layanan": "lnx-12",
+      "linux:FTP": "lnx-01", "linux:Samba": "lnx-02", "linux:DHCP": "lnx-09", "linux:DNS": "lnx-08", "linux:phpMyAdmin": "lnx-06",
+      "linux:WordPress": "lnx-05", "linux:Iptables": "lnx-04", "linux:Email": "lnx-03", "linux:Email (SMTP)": "lnx-03", "linux:Email (IMAP)": "lnx-03",
+      "linux:Perintah Dasar": "lnx-14", "linux:Hak Akses": "lnx-13",
+      "windows:NTFS": "win-05", "windows:File Storage": "win-07", "windows:Folder Bersama": "win-07", "windows:IIS": "win-03", "windows:Web Server IIS": "win-03",
+      "windows:NFS": "win-01", "windows:LDAP": "win-02", "windows:VPN": "win-06", "windows:Active Directory": "win-04", "windows:AD DS": "win-08",
+      "cisco:Cisco": "cis-01", "cisco:Cisco Packet Tracer": "cis-01", "cisco:Static Route Cisco": "cis-01",
+      "mikrotik:MikroTik": "mkt-01"
+    };
+    let BAB_READY = false;
+    function ensureBab() {
+      if (BAB_READY) return;
+      Object.keys(FB).forEach(k => FB[k].forEach(f => {
+        const q = f(), m = MODULES.find(x => x.title === q.mod && x.os === q.g);
+        f.bab = k === "match" ? null : (m ? m.id : (BAB_MAP[q.g + ":" + q.mod] || null));
+      }));
+      BAB_READY = true;
+    }
+
+    // Alokasi jumlah soal per bab sebanding dengan jumlah tahapnya (minimal 2 soal per bab)
+    function allocateBab(total) {
+      const W = MODULES.reduce((t, m) => t + m.steps.length, 0);
+      const base = MODULES.map(m => ({ m, exact: total * m.steps.length / W }));
+      base.forEach(b => { b.n = Math.max(2, Math.floor(b.exact)); b.frac = b.exact - Math.floor(b.exact); });
+      let used = base.reduce((t, b) => t + b.n, 0);
+      base.slice().sort((a, b) => b.frac - a.frac).forEach(b => { if (used < total) { b.n += 1; used += 1; } });
+      while (used > total) { const b = base.filter(x => x.n > 2).sort((a, b2) => (a.n - a.exact) - (b2.n - b2.exact)).pop(); if (!b) break; b.n -= 1; used -= 1; }
+      return base;
+    }
+
+    const FINAL_MATCH = 12;
     function buildFinalExam() {
-      const wajib = [];
-      ["cisco", "mikrotik"].forEach(g => {
-        const items = Object.keys(FB).flatMap(k => FB[k].filter(f => f.g === g).map(f => ({ k, f })));
-        wajib.push(...pickMix(items, 8).map(x => x.f));
-      });
-      const LW = f => f.g === "linux" || f.g === "windows";
-      const quota = { pg: 24, gambar: 12, match: 12, type: 18, sim: 18 };
+      ensureBab();
+      const all = Object.keys(FB).flatMap(k => FB[k].map(f => ({ k, f })));
+      const perBab = all.filter(x => x.k !== "match");
       const chosen = [];
-      let sisa = 0;
-      Object.keys(quota).forEach(k => {
-        const pool = FB[k].filter(LW), n = Math.min(quota[k], pool.length);
-        shuffleArr(pool).slice(0, n).forEach(f => chosen.push(f));
-        sisa += quota[k] - n;
+      // 1) soal pencocokan lintas bab (acak, seimbang antar kelompok)
+      pickMix(all.filter(x => x.k === "match").map(x => ({ k: x.f.g, f: x.f })), FINAL_MATCH).forEach(x => chosen.push(x.f));
+      // 2) soal acak dari SETIAP bab
+      const shortfall = [];
+      allocateBab(FINAL_COUNT - FINAL_MATCH).forEach(b => {
+        const pool = perBab.filter(x => x.f.bab === b.m.id);
+        const got = pickMix(pool, b.n);
+        got.forEach(x => chosen.push(x.f));
+        if (got.length < b.n) shortfall.push({ g: b.m.os, n: b.n - got.length });
       });
-      if (sisa > 0) shuffleArr(FB.type.filter(f => LW(f) && !chosen.includes(f))).slice(0, sisa).forEach(f => chosen.push(f));
-      return shuffleArr([...wajib, ...chosen].map(f => f())).slice(0, FINAL_COUNT);
+      // 3) bila ada bab yang bank soalnya kurang, lengkapi dari soal lain pada kelompok yang sama
+      shortfall.forEach(sf => {
+        const pool = shuffleArr(perBab.filter(x => x.f.g === sf.g && !chosen.includes(x.f)));
+        pool.slice(0, sf.n).forEach(x => chosen.push(x.f));
+      });
+      // 4) pastikan tepat 100 soal
+      if (chosen.length < FINAL_COUNT) shuffleArr(perBab.filter(x => !chosen.includes(x.f))).slice(0, FINAL_COUNT - chosen.length).forEach(x => chosen.push(x.f));
+      return shuffleArr(chosen.map(f => f())).slice(0, FINAL_COUNT);
     }
 
     // ---------- Tampilan soal ----------
