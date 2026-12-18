@@ -1743,19 +1743,239 @@ function jsonResponse(payload) {
         ]
       },
       {
-        id: "mkt-01", os: "mikrotik", num: "01", title: "Pengujian Konfigurasi Dasar MikroTik", targetSec: 180,
-        desc: "Sepuluh tahap konfigurasi dan pengujian router MikroTik RouterOS: identitas, IP LAN, DHCP client WAN, DHCP server LAN, NAT masquerade, DNS, dan uji ping internet.",
+        id: "mkt-01", os: "mikrotik", num: "01", title: "Pengujian Konfigurasi Dasar MikroTik", targetSec: 100,
+        desc: "Pengujian terpadu 5 tahap pada router MikroTik RouterOS: IP LAN, DHCP client WAN, NAT masquerade, DNS, dan uji ping internet.",
         steps: [
-          { cmd: "/system identity set name=RB-TJKT", hint: "Tahap 1: beri nama router menjadi RB-TJKT." },
-          { cmd: "/ip address add address=192.168.10.1/24 interface=ether2", hint: "Tahap 2: beri IP 192.168.10.1/24 pada interface LAN ether2." },
-          { cmd: "/ip dhcp-client add interface=ether1 disable=no", hint: "Tahap 3: aktifkan DHCP client pada ether1 (sisi ISP/WAN)." },
-          { cmd: "/ip pool add name=pool-lan ranges=192.168.10.100-192.168.10.200", hint: "Tahap 4: buat IP pool pool-lan untuk client LAN (192.168.10.100-192.168.10.200)." },
-          { cmd: "/ip dhcp-server network add address=192.168.10.0/24 gateway=192.168.10.1 dns-server=8.8.8.8", hint: "Tahap 5: tentukan network DHCP 192.168.10.0/24 dengan gateway 192.168.10.1 dan DNS 8.8.8.8." },
-          { cmd: "/ip dhcp-server add name=dhcp-lan interface=ether2 address-pool=pool-lan disabled=no", hint: "Tahap 6: buat dan aktifkan DHCP server dhcp-lan pada ether2 memakai pool-lan." },
-          { cmd: "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade", hint: "Tahap 7: buat NAT masquerade agar jaringan LAN dapat keluar ke internet." },
-          { cmd: "/ip dns set servers=8.8.8.8 allow-remote-requests=yes", hint: "Tahap 8: atur DNS server 8.8.8.8 dan izinkan permintaan DNS dari client." },
-          { cmd: "/ping 8.8.8.8 count=4", hint: "Tahap 9 (pengujian): uji konektivitas internet dengan ping 8.8.8.8." },
-          { cmd: "/ping google.com count=4", hint: "Tahap 10 (pengujian): uji resolusi DNS dan internet dengan ping google.com." }
+          { cmd: "/ip address add address=192.168.10.1/24 interface=ether2", hint: "Tahap 1: beri IP 192.168.10.1/24 pada interface LAN ether2." },
+          { cmd: "/ip dhcp-client add interface=ether1 disable=no", hint: "Tahap 2: aktifkan DHCP client pada ether1 (sisi ISP/WAN)." },
+          { cmd: "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade", hint: "Tahap 3: buat NAT masquerade agar jaringan LAN dapat keluar ke internet." },
+          { cmd: "/ip dns set servers=8.8.8.8 allow-remote-requests=yes", hint: "Tahap 4: atur DNS server 8.8.8.8 dan izinkan permintaan DNS dari client." },
+          { cmd: "/ping google.com count=4", hint: "Tahap 5 (pengujian): uji koneksi internet dan DNS dengan ping google.com." }
+        ]
+      },
+      {
+        id: "mkt-02", os: "mikrotik", num: "02", title: "Dasar Router dan Interface MikroTik",
+        desc: "Mengenal RouterOS: memberi nama router, melihat interface, memberi IP pada interface LAN, dan mengatur zona waktu.",
+        steps: [
+          { cmd: "/system identity set name=RB-TJKT", hint: "Beri nama router menjadi RB-TJKT." },
+          { cmd: "/interface print", hint: "Tampilkan daftar interface router." },
+          { cmd: "/ip address add address=192.168.10.1/24 interface=ether2", hint: "Beri IP 192.168.10.1/24 pada interface LAN ether2." },
+          { cmd: "/ip address print", hint: "Tampilkan daftar alamat IP untuk verifikasi." },
+          { cmd: "/system clock set time-zone-name=Asia/Jakarta", hint: "Atur zona waktu router ke Asia/Jakarta." }
+        ]
+      },
+      {
+        id: "mkt-03", os: "mikrotik", num: "03", title: "DHCP Client dan Koneksi WAN",
+        desc: "Menghubungkan router ke ISP lewat DHCP client pada ether1, memeriksa status, tabel routing, dan uji ping internet.",
+        steps: [
+          { cmd: "/ip dhcp-client add interface=ether1 disable=no", hint: "Aktifkan DHCP client pada ether1 (sisi ISP)." },
+          { cmd: "/ip dhcp-client print", hint: "Periksa status DHCP client (harus bound)." },
+          { cmd: "/ip route print", hint: "Tampilkan tabel routing untuk melihat default route dari ISP." },
+          { cmd: "/ping 8.8.8.8 count=4", hint: "Uji konektivitas internet dengan ping 8.8.8.8 sebanyak 4 kali." }
+        ]
+      },
+      {
+        id: "mkt-04", os: "mikrotik", num: "04", title: "NAT Masquerade MikroTik",
+        desc: "Membagi satu koneksi internet ke seluruh jaringan LAN dengan NAT masquerade pada chain srcnat.",
+        steps: [
+          { cmd: "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade", hint: "Buat aturan NAT masquerade pada chain srcnat dengan out-interface ether1." },
+          { cmd: "/ip firewall nat print", hint: "Tampilkan daftar aturan NAT untuk verifikasi." },
+          { cmd: "/ip firewall connection print", hint: "Tampilkan koneksi aktif yang sedang diterjemahkan NAT." },
+          { cmd: "/ping 8.8.8.8 count=4", hint: "Uji internet dengan ping 8.8.8.8 sebanyak 4 kali." }
+        ]
+      },
+      {
+        id: "mkt-05", os: "mikrotik", num: "05", title: "DNS pada MikroTik",
+        desc: "Mengatur DNS server router, mengizinkan permintaan DNS dari client, menguji resolusi nama, dan membersihkan cache DNS.",
+        steps: [
+          { cmd: "/ip dns set servers=8.8.8.8 allow-remote-requests=yes", hint: "Atur DNS server 8.8.8.8 dan izinkan permintaan DNS dari client." },
+          { cmd: "/ip dns print", hint: "Tampilkan pengaturan DNS router." },
+          { cmd: "/ping google.com count=4", hint: "Uji resolusi nama dengan ping google.com." },
+          { cmd: "/ip dns cache flush", hint: "Kosongkan cache DNS router." }
+        ]
+      },
+      {
+        id: "mkt-06", os: "mikrotik", num: "06", title: "DHCP Server LAN MikroTik",
+        desc: "Membuat DHCP server pada jaringan LAN: IP pool, network DHCP (gateway dan DNS), server pada ether2, dan memeriksa lease client.",
+        steps: [
+          { cmd: "/ip pool add name=pool-lan ranges=192.168.10.100-192.168.10.200", hint: "Buat IP pool pool-lan untuk client LAN (192.168.10.100-192.168.10.200)." },
+          { cmd: "/ip dhcp-server network add address=192.168.10.0/24 gateway=192.168.10.1 dns-server=8.8.8.8", hint: "Tentukan network DHCP 192.168.10.0/24 dengan gateway 192.168.10.1 dan DNS 8.8.8.8." },
+          { cmd: "/ip dhcp-server add name=dhcp-lan interface=ether2 address-pool=pool-lan disabled=no", hint: "Buat dan aktifkan DHCP server dhcp-lan pada ether2 memakai pool-lan." },
+          { cmd: "/ip dhcp-server lease print", hint: "Tampilkan daftar client yang sudah mendapat IP (lease)." }
+        ]
+      },
+      {
+        id: "mkt-07", os: "mikrotik", num: "07", title: "Static Route MikroTik",
+        desc: "Menghubungkan dua jaringan dengan static route dan default route, lalu menguji dengan ping dan traceroute.",
+        steps: [
+          { cmd: "/ip route add dst-address=192.168.20.0/24 gateway=192.168.100.2", hint: "Buat static route ke jaringan 192.168.20.0/24 lewat gateway 192.168.100.2." },
+          { cmd: "/ip route add dst-address=0.0.0.0/0 gateway=192.168.100.2", hint: "Buat default route (semua tujuan) lewat gateway 192.168.100.2." },
+          { cmd: "/ip route print", hint: "Tampilkan tabel routing." },
+          { cmd: "/ping 192.168.20.1 count=4", hint: "Uji konektivitas ke jaringan 192.168.20.0/24 dengan ping 192.168.20.1." },
+          { cmd: "/tool traceroute 192.168.20.1", hint: "Telusuri jalur paket ke 192.168.20.1 dengan traceroute." }
+        ]
+      },
+      {
+        id: "mkt-08", os: "mikrotik", num: "08", title: "Firewall Filter MikroTik",
+        desc: "Mengamankan router dengan firewall filter pada chain input. Urutan aturan menentukan hasilnya: accept dulu, drop kemudian.",
+        steps: [
+          { cmd: "/ip firewall filter add chain=input connection-state=established,related action=accept", hint: "Izinkan koneksi established dan related pada chain input (letakkan paling atas)." },
+          { cmd: "/ip firewall filter add chain=input connection-state=invalid action=drop", hint: "Buang paket dengan status koneksi invalid pada chain input." },
+          { cmd: "/ip firewall filter add chain=input protocol=tcp dst-port=22 action=accept", hint: "Izinkan akses SSH (TCP port 22) pada chain input." },
+          { cmd: "/ip firewall filter add chain=input in-interface=ether1 action=drop", hint: "Buang semua akses masuk ke router dari sisi WAN (ether1)." },
+          { cmd: "/ip firewall filter print", hint: "Tampilkan daftar aturan firewall filter untuk memeriksa urutannya." }
+        ]
+      },
+      {
+        id: "mkt-09", os: "mikrotik", num: "09", title: "Limit Bandwidth (Simple Queue)",
+        desc: "Membatasi kecepatan jaringan LAN dengan simple queue, mengubah batasnya, dan memantau trafik dengan torch.",
+        steps: [
+          { cmd: "/queue simple add name=limit-lab target=192.168.10.0/24 max-limit=5M/5M", hint: "Buat simple queue limit-lab untuk 192.168.10.0/24 dengan max-limit 5M/5M." },
+          { cmd: "/queue simple print", hint: "Tampilkan daftar simple queue." },
+          { cmd: "/queue simple set limit-lab max-limit=10M/10M", hint: "Ubah max-limit queue limit-lab menjadi 10M/10M." },
+          { cmd: "/tool torch interface=ether2", hint: "Pantau trafik interface ether2 secara langsung dengan torch." }
+        ]
+      },
+      {
+        id: "mkt-10", os: "mikrotik", num: "10", title: "Backup dan Restore Konfigurasi",
+        desc: "Mengamankan konfigurasi router dengan backup biner, export teks, melihat daftar file, dan restore dari backup.",
+        steps: [
+          { cmd: "/system backup save name=backup-tjkt", hint: "Simpan backup konfigurasi dengan nama backup-tjkt." },
+          { cmd: "/export file=config-tjkt", hint: "Ekspor konfigurasi ke file teks config-tjkt." },
+          { cmd: "/file print", hint: "Tampilkan daftar file yang tersimpan di router." },
+          { cmd: "/system backup load name=backup-tjkt", hint: "Pulihkan konfigurasi dari backup backup-tjkt." }
+        ]
+      },
+      {
+        id: "cis-02", os: "cisco", num: "02", title: "Konfigurasi Dasar Switch Cisco", dev: "Switch",
+        desc: "Konfigurasi dasar switch Cisco di Packet Tracer: hostname, password privileged, IP manajemen pada interface VLAN 1, dan default gateway.",
+        steps: [
+          { cmd: "enable", hint: "Masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", hint: "Masuk ke mode konfigurasi global." },
+          { cmd: "hostname SW1", hint: "Beri nama switch menjadi SW1." },
+          { cmd: "enable secret tjkt123", hint: "Amankan mode privileged dengan password terenkripsi tjkt123." },
+          { cmd: "interface vlan 1", hint: "Masuk ke interface VLAN 1 (SVI untuk manajemen switch)." },
+          { cmd: "ip address 192.168.10.2 255.255.255.0", hint: "Beri IP manajemen 192.168.10.2 dengan mask 255.255.255.0." },
+          { cmd: "no shutdown", hint: "Aktifkan interface VLAN 1." },
+          { cmd: "exit", hint: "Keluar ke mode konfigurasi global." },
+          { cmd: "ip default-gateway 192.168.10.1", hint: "Atur default gateway switch ke 192.168.10.1." }
+        ]
+      },
+      {
+        id: "cis-03", os: "cisco", num: "03", title: "Pengamanan Akses Console dan VTY", dev: "R1",
+        desc: "Mengamankan akses ke router lewat jalur console dan VTY (Telnet/SSH) dengan password dan perintah login.",
+        steps: [
+          { cmd: "enable", hint: "Masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", hint: "Masuk ke mode konfigurasi global." },
+          { cmd: "line console 0", hint: "Masuk ke konfigurasi line console 0." },
+          { cmd: "password cisco123", hint: "Beri password cisco123 pada line console." },
+          { cmd: "login", hint: "Wajibkan login dengan password pada line ini." },
+          { cmd: "exit", hint: "Kembali ke mode konfigurasi global." },
+          { cmd: "line vty 0 4", hint: "Masuk ke konfigurasi line VTY 0 sampai 4." },
+          { cmd: "password cisco123", hint: "Beri password cisco123 pada line VTY." },
+          { cmd: "login", hint: "Wajibkan login dengan password pada line VTY." }
+        ]
+      },
+      {
+        id: "cis-04", os: "cisco", num: "04", title: "DHCP Server pada Router Cisco", dev: "R1",
+        desc: "Menjadikan router Cisco sebagai DHCP server: alamat yang dikecualikan, pool, network, default router, dan DNS server.",
+        steps: [
+          { cmd: "enable", hint: "Masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", hint: "Masuk ke mode konfigurasi global." },
+          { cmd: "ip dhcp excluded-address 192.168.10.1 192.168.10.10", hint: "Kecualikan alamat 192.168.10.1 sampai 192.168.10.10 dari pembagian DHCP." },
+          { cmd: "ip dhcp pool LAN-TJKT", hint: "Buat DHCP pool bernama LAN-TJKT." },
+          { cmd: "network 192.168.10.0 255.255.255.0", hint: "Tentukan network pool 192.168.10.0 dengan mask 255.255.255.0." },
+          { cmd: "default-router 192.168.10.1", hint: "Tentukan default gateway untuk client: 192.168.10.1." },
+          { cmd: "dns-server 8.8.8.8", hint: "Tentukan DNS server untuk client: 8.8.8.8." },
+          { cmd: "end", hint: "Kembali ke mode privileged EXEC." }
+        ]
+      },
+      {
+        id: "cis-05", os: "cisco", num: "05", title: "Static Route dan Default Route", dev: "R1",
+        desc: "Menghubungkan jaringan di balik router lain dengan static route dan default route, lalu memeriksa tabel routing.",
+        steps: [
+          { cmd: "enable", hint: "Masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", hint: "Masuk ke mode konfigurasi global." },
+          { cmd: "ip route 192.168.20.0 255.255.255.0 192.168.100.2", hint: "Buat static route ke 192.168.20.0/24 lewat next-hop 192.168.100.2." },
+          { cmd: "ip route 0.0.0.0 0.0.0.0 192.168.100.2", hint: "Buat default route (semua tujuan) lewat next-hop 192.168.100.2." },
+          { cmd: "do show ip route", hint: "Tampilkan tabel routing dari mode konfigurasi." },
+          { cmd: "do write memory", hint: "Simpan konfigurasi ke NVRAM." }
+        ]
+      },
+      {
+        id: "cis-06", os: "cisco", num: "06", title: "VLAN pada Switch Cisco", dev: "SW1",
+        desc: "Membuat VLAN 10 bernama TJKT dan memasukkan port FastEthernet0/1 sebagai access port VLAN 10.",
+        steps: [
+          { cmd: "enable", hint: "Masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", hint: "Masuk ke mode konfigurasi global." },
+          { cmd: "vlan 10", hint: "Buat VLAN 10." },
+          { cmd: "name TJKT", hint: "Beri nama VLAN menjadi TJKT." },
+          { cmd: "exit", hint: "Keluar dari mode konfigurasi VLAN." },
+          { cmd: "interface fastethernet0/1", hint: "Pilih interface FastEthernet0/1." },
+          { cmd: "switchport mode access", hint: "Atur port sebagai access port." },
+          { cmd: "switchport access vlan 10", hint: "Masukkan port ke VLAN 10." },
+          { cmd: "end", hint: "Kembali ke mode privileged EXEC." },
+          { cmd: "write memory", hint: "Simpan konfigurasi ke NVRAM." }
+        ]
+      },
+      {
+        id: "cis-07", os: "cisco", num: "07", title: "Inter-VLAN Routing (Router-on-a-Stick)", dev: "R1",
+        desc: "Menghubungkan antar-VLAN dengan satu link trunk memakai subinterface dan encapsulation dot1q pada router.",
+        steps: [
+          { cmd: "enable", hint: "Masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", hint: "Masuk ke mode konfigurasi global." },
+          { cmd: "interface gigabitEthernet0/0", hint: "Pilih interface fisik GigabitEthernet0/0 (link trunk ke switch)." },
+          { cmd: "no shutdown", hint: "Aktifkan interface fisik agar subinterface dapat berfungsi." },
+          { cmd: "exit", hint: "Keluar ke mode konfigurasi global." },
+          { cmd: "interface gigabitEthernet0/0.10", hint: "Buat subinterface 0/0.10 untuk VLAN 10." },
+          { cmd: "encapsulation dot1q 10", hint: "Atur encapsulation dot1q untuk VLAN 10." },
+          { cmd: "ip address 192.168.10.1 255.255.255.0", hint: "Beri IP gateway VLAN 10: 192.168.10.1 mask 255.255.255.0." },
+          { cmd: "end", hint: "Kembali ke mode privileged EXEC." },
+          { cmd: "write memory", hint: "Simpan konfigurasi ke NVRAM." }
+        ]
+      },
+      {
+        id: "cis-08", os: "cisco", num: "08", title: "Routing Dinamis RIPv2", dev: "R1",
+        desc: "Mengaktifkan routing dinamis RIP versi 2, mengiklankan jaringan terhubung, dan menonaktifkan auto-summary.",
+        steps: [
+          { cmd: "enable", hint: "Masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", hint: "Masuk ke mode konfigurasi global." },
+          { cmd: "router rip", hint: "Aktifkan proses routing RIP." },
+          { cmd: "version 2", hint: "Gunakan RIP versi 2." },
+          { cmd: "network 192.168.10.0", hint: "Iklankan jaringan 192.168.10.0." },
+          { cmd: "network 192.168.100.0", hint: "Iklankan jaringan 192.168.100.0." },
+          { cmd: "no auto-summary", hint: "Nonaktifkan ringkasan otomatis ke batas kelas." },
+          { cmd: "end", hint: "Kembali ke mode privileged EXEC." }
+        ]
+      },
+      {
+        id: "cis-09", os: "cisco", num: "09", title: "Routing Dinamis OSPF", dev: "R1",
+        desc: "Mengaktifkan OSPF single area: proses OSPF, router-id, network dengan wildcard mask pada area 0, lalu memeriksa neighbor.",
+        steps: [
+          { cmd: "enable", hint: "Masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", hint: "Masuk ke mode konfigurasi global." },
+          { cmd: "router ospf 1", hint: "Aktifkan proses OSPF nomor 1." },
+          { cmd: "router-id 1.1.1.1", hint: "Tentukan router-id 1.1.1.1." },
+          { cmd: "network 192.168.10.0 0.0.0.255 area 0", hint: "Iklankan 192.168.10.0 dengan wildcard 0.0.0.255 pada area 0." },
+          { cmd: "network 192.168.100.0 0.0.0.3 area 0", hint: "Iklankan 192.168.100.0 dengan wildcard 0.0.0.3 pada area 0." },
+          { cmd: "end", hint: "Kembali ke mode privileged EXEC." },
+          { cmd: "show ip ospf neighbor", hint: "Periksa router tetangga OSPF yang sudah membentuk adjacency." }
+        ]
+      },
+      {
+        id: "cis-10", os: "cisco", num: "10", title: "NAT Overload (PAT)", dev: "R1",
+        desc: "Membagi satu alamat publik ke seluruh LAN dengan NAT overload: tentukan interface inside dan outside, ACL sumber, dan aturan NAT.",
+        steps: [
+          { cmd: "enable", hint: "Masuk ke mode privileged EXEC." },
+          { cmd: "configure terminal", hint: "Masuk ke mode konfigurasi global." },
+          { cmd: "interface gigabitEthernet0/0", hint: "Pilih interface sisi LAN GigabitEthernet0/0." },
+          { cmd: "ip nat inside", hint: "Tandai interface ini sebagai sisi inside NAT." },
+          { cmd: "exit", hint: "Keluar ke mode konfigurasi global." },
+          { cmd: "interface gigabitEthernet0/1", hint: "Pilih interface sisi WAN GigabitEthernet0/1." },
+          { cmd: "ip nat outside", hint: "Tandai interface ini sebagai sisi outside NAT." },
+          { cmd: "exit", hint: "Keluar ke mode konfigurasi global." },
+          { cmd: "access-list 1 permit 192.168.10.0 0.0.0.255", hint: "Buat ACL 1 yang mengizinkan sumber 192.168.10.0/24." },
+          { cmd: "ip nat inside source list 1 interface gigabitEthernet0/1 overload", hint: "Aktifkan NAT overload untuk ACL 1 memakai alamat interface WAN." }
         ]
       }
     ];
@@ -1772,16 +1992,40 @@ function jsonResponse(payload) {
     const MODULE_ORDER = {
       linux: ["lnx-14", "lnx-13", "lnx-10", "lnx-11", "lnx-07", "lnx-12", "lnx-01", "lnx-02", "lnx-09", "lnx-08", "lnx-06", "lnx-05", "lnx-04", "lnx-03"],
       windows: ["win-05", "win-07", "win-03", "win-01", "win-02", "win-06", "win-04", "win-08"],
-      cisco: ["cis-01"],
-      mikrotik: ["mkt-01"]
+      cisco: ["cis-01", "cis-02", "cis-03", "cis-04", "cis-05", "cis-06", "cis-07", "cis-08", "cis-09", "cis-10"],
+      mikrotik: ["mkt-02", "mkt-03", "mkt-04", "mkt-05", "mkt-10", "mkt-06", "mkt-07", "mkt-08", "mkt-09", "mkt-01"]
     };
     // 1 = Dasar, 2 = Menengah, 3 = Lanjut
     const MODULE_LEVEL = {
       "lnx-14": 1, "lnx-13": 1, "lnx-10": 1, "lnx-11": 1, "lnx-07": 2, "lnx-12": 2, "lnx-01": 2, "lnx-02": 2, "lnx-09": 2, "lnx-08": 2,
       "lnx-06": 3, "lnx-05": 3, "lnx-04": 3, "lnx-03": 3,
       "win-05": 1, "win-07": 1, "win-03": 2, "win-01": 2, "win-02": 2, "win-06": 3, "win-04": 3, "win-08": 3,
-      "cis-01": 2, "mkt-01": 2
+      "cis-01": 1, "cis-02": 1, "cis-03": 1, "cis-04": 2, "cis-05": 2, "cis-06": 2, "cis-07": 3, "cis-08": 3, "cis-09": 3, "cis-10": 3,
+      "mkt-02": 1, "mkt-03": 1, "mkt-04": 1, "mkt-05": 2, "mkt-10": 2, "mkt-06": 2, "mkt-07": 2, "mkt-08": 3, "mkt-09": 3, "mkt-01": 3
     };
+    // prompt Cisco otomatis mengikuti mode (user, privileged, config, interface, line, router, vlan, dhcp)
+    function ciscoPrompts(m) {
+      if (m.steps.every(st => st.pr)) return;
+      let host = m.dev || "Router", mode = "user";
+      const suf = { user: ">", priv: "#", config: "(config)#", if: "(config-if)#", subif: "(config-subif)#", line: "(config-line)#", router: "(config-router)#", vlan: "(config-vlan)#", dhcp: "(dhcp-config)#" };
+      m.steps.forEach(st => {
+        st.pr = host + suf[mode];
+        const c = st.cmd.toLowerCase().trim();
+        if (/^do /.test(c)) return;
+        if (c === "enable") mode = "priv";
+        else if (c === "configure terminal") mode = "config";
+        else if (/^hostname \S+$/.test(c)) host = st.cmd.split(" ")[1];
+        else if (/^interface \S+\.\d+$/.test(c)) mode = "subif";
+        else if (/^interface /.test(c)) mode = "if";
+        else if (/^line /.test(c)) mode = "line";
+        else if (/^router (rip|ospf)/.test(c)) mode = "router";
+        else if (/^vlan \d+$/.test(c) && mode === "config") mode = "vlan";
+        else if (/^ip dhcp pool /.test(c)) mode = "dhcp";
+        else if (c === "exit") mode = ({ if: "config", subif: "config", line: "config", router: "config", vlan: "config", dhcp: "config", config: "priv", priv: "user" })[mode] || "user";
+        else if (c === "end") mode = "priv";
+      });
+    }
+    MODULES.forEach(m => { if (!m.targetSec) m.targetSec = Math.max(60, m.steps.length * 20); if (m.os === "cisco") ciscoPrompts(m); });
     MODULES.sort((a, b) => (groupOf(a.os).no - groupOf(b.os).no) || (MODULE_ORDER[a.os].indexOf(a.id) - MODULE_ORDER[b.os].indexOf(b.id)));
     GROUPS.forEach(g => {
       MODULES.filter(m => m.os === g.id).forEach((m, i) => { m.num = `${g.no}.${i + 1}`; m.lvl = MODULE_LEVEL[m.id] || 2; });
@@ -2023,16 +2267,16 @@ w||AD DS||Admin ingin menampilkan seluruh pengguna di domain. Perintah yang tepa
 w||AD DS||Get-ADDomain menampilkan smk.local. Artinya?||Domain sudah terbentuk dan server berperan sebagai domain controller||IIS sudah aktif||Share SMB sudah dibuat||NFS sudah aktif
 c||Cisco||Pada R1 interface g0/0 sudah diberi IP, tetapi show ip interface brief menunjukkan administratively down. Perintah yang kurang?||no shutdown pada interface||ip route||hostname||enable secret
 c||Cisco||Admin ingin mengamankan mode privileged EXEC dengan password terenkripsi. Perintah yang tepat?||enable secret tjkt123||hostname R1||no shutdown||ip route 0.0.0.0 0.0.0.0 192.168.100.2
-c||Cisco||Jaringan 192.168.20.0/24 di balik R2 tidak dapat dicapai dari R1 padahal link R1-R2 up; next-hop R2 adalah 192.168.100.2. Konfigurasi yang kurang?||ip route 192.168.20.0 255.255.255.0 192.168.100.2||hostname R2||ip address 192.168.20.0 255.255.255.0||exit
+c||Static Route dan Default Route||Jaringan 192.168.20.0/24 di balik R2 tidak dapat dicapai dari R1 padahal link R1-R2 up; next-hop R2 adalah 192.168.100.2. Konfigurasi yang kurang?||ip route 192.168.20.0 255.255.255.0 192.168.100.2||hostname R2||ip address 192.168.20.0 255.255.255.0||exit
 c||Cisco||Setelah router di-reload, hostname dan IP interface hilang. Penyebab paling mungkin?||running-config belum disimpan ke startup-config (write memory)||Kabel jaringan salah||enable secret terlalu panjang||no shutdown dihapus oleh PC
 c||Cisco||Di mode apa perintah ip address pada interface dijalankan, dan prompt apa yang tampil?||Mode konfigurasi interface: R1(config-if)#||Mode user: R1>||Mode privileged: R1#||Mode global: R1(config)#
 c||Cisco||Perintah do write memory dipakai di mode konfigurasi. Fungsi kata do?||Menjalankan perintah mode privileged EXEC dari dalam mode konfigurasi||Menghapus konfigurasi||Mematikan interface||Mengganti hostname
-m||MikroTik||Client LAN mendapat IP dari router tetapi tidak bisa internet, sedangkan router sendiri dapat ping 8.8.8.8. Aturan yang kurang?||NAT srcnat masquerade pada out-interface ether1||DHCP server pada ether1||Mematikan DNS cache||Mengganti hostname router
-m||MikroTik||Dari client, ping 8.8.8.8 berhasil tetapi ping google.com gagal. Pengaturan MikroTik yang diperiksa?||/ip dns (servers dan allow-remote-requests=yes)||/ip address||/system identity||/ip pool
-m||MikroTik||Mengapa out-interface pada masquerade diarahkan ke ether1 (WAN), bukan ether2 (LAN)?||Paket keluar ke internet lewat ether1 sehingga alamat sumber LAN harus diterjemahkan di sana||ether2 selalu rusak||ether1 tidak memiliki IP||Agar DHCP tidak berjalan
-m||MikroTik||ether1 tidak mendapat IP dari ISP. Perintah yang diperiksa atau ditambahkan?||/ip dhcp-client add interface=ether1 disable=no||/ip address add address=192.168.10.1/24 interface=ether2||/ping google.com||/ip dns set servers=8.8.8.8
-m||MikroTik||Router dapat ping IP internet tetapi ping google.com gagal dengan pesan dns name does not exist. Artinya?||Resolusi DNS router belum diatur||Interface LAN mati||Masquerade salah||Kabel WAN putus
-m||MikroTik||Pengujian 10 tahap selesai dan /ping google.com count=4 membalas 4 dari 4. Kesimpulan paling kuat?||Koneksi WAN dan resolusi DNS router berfungsi; NAT perlu diuji dari client LAN||Firewall sudah lengkap||DHCP server aktif untuk client||Hanya jaringan LAN yang hidup
+m||NAT Masquerade MikroTik||Client LAN mendapat IP dari router tetapi tidak bisa internet, sedangkan router sendiri dapat ping 8.8.8.8. Aturan yang kurang?||NAT srcnat masquerade pada out-interface ether1||DHCP server pada ether1||Mematikan DNS cache||Mengganti hostname router
+m||DNS pada MikroTik||Dari client, ping 8.8.8.8 berhasil tetapi ping google.com gagal. Pengaturan MikroTik yang diperiksa?||/ip dns (servers dan allow-remote-requests=yes)||/ip address||/system identity||/ip pool
+m||NAT Masquerade MikroTik||Mengapa out-interface pada masquerade diarahkan ke ether1 (WAN), bukan ether2 (LAN)?||Paket keluar ke internet lewat ether1 sehingga alamat sumber LAN harus diterjemahkan di sana||ether2 selalu rusak||ether1 tidak memiliki IP||Agar DHCP tidak berjalan
+m||DHCP Client dan Koneksi WAN||ether1 tidak mendapat IP dari ISP. Perintah yang diperiksa atau ditambahkan?||/ip dhcp-client add interface=ether1 disable=no||/ip address add address=192.168.10.1/24 interface=ether2||/ping google.com||/ip dns set servers=8.8.8.8
+m||DNS pada MikroTik||Router dapat ping IP internet tetapi ping google.com gagal dengan pesan dns name does not exist. Artinya?||Resolusi DNS router belum diatur||Interface LAN mati||Masquerade salah||Kabel WAN putus
+m||Pengujian Konfigurasi Dasar MikroTik||Pengujian terpadu 5 tahap selesai dan /ping google.com count=4 membalas 4 dari 4. Kesimpulan paling kuat?||Koneksi WAN dan resolusi DNS router berfungsi; NAT perlu diuji dari client LAN||Firewall sudah lengkap||DHCP server aktif untuk client||Hanya jaringan LAN yang hidup
 `;
     fbRows(PG_DATA).forEach(([g, mod, q, ok, ...bad]) => fbAdd("pg", g, () => ({ kind: "pg", t: "pg", g: GCODE[g], mod, q, opts: shuffleArr([{ t: ok, ok: true }, ...bad.map(t => ({ t, ok: false }))]) })));
 
@@ -2057,11 +2301,11 @@ w||Active Directory||Nama domain pada hasil Get-ADDomain berikut adalah?||DNSRoo
 w||NTFS||Apa arti (M) pada hasil icacls berikut?||C:\\DataDivisi BUILTIN\\Users:(OI)(CI)(M)||Hak Modify bagi grup Users yang diwariskan ke subfolder dan file||Hak Full control||Hak Read only||Hak Deny
 w||VPN||Hasil Get-Service RemoteAccess berikut menunjukkan apa?||Status   Name          DisplayName~Stopped  RemoteAccess  Routing and Remote Access||Layanan VPN belum berjalan; jalankan Start-Service RemoteAccess||VPN sudah aktif||IIS berhenti||Domain belum dibuat
 c||Cisco||Apa arti status interface pada hasil show ip interface brief berikut?||Interface         IP-Address    OK? Method Status                Protocol~GigabitEthernet0/0 192.168.10.1  YES manual administratively down down||Interface belum diaktifkan, perlu no shutdown||Kabel putus||IP salah||Routing salah
-c||Cisco||Apa arti huruf S pada tabel routing berikut?||S    192.168.20.0/24 [1/0] via 192.168.100.2||Static route yang dikonfigurasi manual dengan next-hop 192.168.100.2||Rute connected||Rute RIP||Rute default
-c||Cisco||PC pada LAN R1 melakukan ping ke PC di LAN R2 dan semua gagal. Router R1 sudah punya static route ke LAN R2. Dugaan terkuat?||Pinging 192.168.20.10...~Request timed out.~Request timed out.||R2 belum memiliki rute balik ke LAN R1||Kabel PC putus||Hostname salah||enable secret belum dibuat
-m||MikroTik||Interface mana yang berperan sebagai WAN pada gambar?||Flags: D - DYNAMIC~ #   ADDRESS            NETWORK       INTERFACE~ 0   192.168.10.1/24    192.168.10.0  ether2~ 1 D 10.0.2.15/24       10.0.2.0      ether1||ether1, karena alamatnya dinamis dari DHCP client||ether2||Keduanya||Tidak ada
-m||MikroTik||Apa penyebab hasil ping berikut?||[admin@MikroTik] > /ping google.com~failure: dns name does not exist||DNS router belum diatur||Interface LAN mati||Masquerade salah||Kabel putus
-m||MikroTik||Apa kesalahan pada aturan NAT berikut?||[admin@MikroTik] > /ip firewall nat print~0 chain=srcnat action=masquerade out-interface=ether2||out-interface menunjuk ether2 (LAN), seharusnya ether1 (WAN)||chain salah||action salah||tidak ada kesalahan
+c||Static Route dan Default Route||Apa arti huruf S pada tabel routing berikut?||S    192.168.20.0/24 [1/0] via 192.168.100.2||Static route yang dikonfigurasi manual dengan next-hop 192.168.100.2||Rute connected||Rute RIP||Rute default
+c||Static Route dan Default Route||PC pada LAN R1 melakukan ping ke PC di LAN R2 dan semua gagal. Router R1 sudah punya static route ke LAN R2. Dugaan terkuat?||Pinging 192.168.20.10...~Request timed out.~Request timed out.||R2 belum memiliki rute balik ke LAN R1||Kabel PC putus||Hostname salah||enable secret belum dibuat
+m||DHCP Client dan Koneksi WAN||Interface mana yang berperan sebagai WAN pada gambar?||Flags: D - DYNAMIC~ #   ADDRESS            NETWORK       INTERFACE~ 0   192.168.10.1/24    192.168.10.0  ether2~ 1 D 10.0.2.15/24       10.0.2.0      ether1||ether1, karena alamatnya dinamis dari DHCP client||ether2||Keduanya||Tidak ada
+m||DNS pada MikroTik||Apa penyebab hasil ping berikut?||[admin@MikroTik] > /ping google.com~failure: dns name does not exist||DNS router belum diatur||Interface LAN mati||Masquerade salah||Kabel putus
+m||NAT Masquerade MikroTik||Apa kesalahan pada aturan NAT berikut?||[admin@MikroTik] > /ip firewall nat print~0 chain=srcnat action=masquerade out-interface=ether2||out-interface menunjuk ether2 (LAN), seharusnya ether1 (WAN)||chain salah||action salah||tidak ada kesalahan
 `;
     fbRows(SHOT_DATA).forEach(([g, mod, q, shot, ok, ...bad]) => {
       bad = bad.filter(Boolean);
@@ -2074,11 +2318,11 @@ m||MikroTik||Apa kesalahan pada aturan NAT berikut?||[admin@MikroTik] > /ip fire
     const sln = (a, b, c, d, t) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" style="stroke:var(--muted);stroke-width:2"/>` + (t ? `<text x="${(a + c) / 2}" y="${(b + d) / 2 - 6}" text-anchor="middle" style="fill:var(--amber);font:700 11px Inter,sans-serif">${escHtml(t)}</text>` : "");
     fbAdd("gambar", "c", () => {
       const y = 21 + fRnd(60), ok = `ip route 192.168.${y}.0 255.255.255.0 192.168.100.2`;
-      return { kind: "gambar", t: "pg", g: "cisco", mod: "Cisco Packet Tracer", q: `Perhatikan topologi. PC-B tidak dapat dicapai dari PC-A karena R1 belum mengenal jaringan 192.168.${y}.0/24. Perintah di R1 yang tepat?`,
+      return { kind: "gambar", t: "pg", g: "cisco", mod: "Static Route dan Default Route", q: `Perhatikan topologi. PC-B tidak dapat dicapai dari PC-A karena R1 belum mengenal jaringan 192.168.${y}.0/24. Perintah di R1 yang tepat?`,
         svg: sv(640, 170, sbox(10, 60, 100, 46, ["PC-A", "192.168.10.10"]) + sln(110, 83, 170, 83) + sbox(170, 50, 120, 66, ["R1", "g0/0 192.168.10.1", "g0/1 192.168.100.1"]) + sln(290, 83, 350, 83, "192.168.100.0/30") + sbox(350, 50, 120, 66, ["R2", "g0/0 192.168." + y + ".1", "g0/1 192.168.100.2"]) + sln(470, 83, 530, 83) + sbox(530, 60, 100, 46, ["PC-B", `192.168.${y}.10`])),
         opts: shuffleArr([{ t: ok, ok: true }, { t: `ip route 192.168.${y}.0 255.255.255.0 192.168.100.1`, ok: false }, { t: `ip route 192.168.100.0 255.255.255.0 192.168.${y}.1`, ok: false }, { t: `ip route 192.168.${y}.0 0.0.0.255 192.168.100.2`, ok: false }]) };
     });
-    fbAdd("gambar", "m", () => ({ kind: "gambar", t: "pg", g: "mikrotik", mod: "MikroTik", q: "Perhatikan topologi. Aturan NAT masquerade agar PC dapat internet harus memakai out-interface…",
+    fbAdd("gambar", "m", () => ({ kind: "gambar", t: "pg", g: "mikrotik", mod: "NAT Masquerade MikroTik", q: "Perhatikan topologi. Aturan NAT masquerade agar PC dapat internet harus memakai out-interface…",
       svg: sv(640, 170, sbox(10, 60, 100, 46, ["Internet", "ISP"]) + sln(110, 83, 200, 83, "ether1") + sbox(200, 50, 130, 66, ["MikroTik", "ether1: DHCP client", "ether2: 192.168.10.1/24"]) + sln(330, 83, 420, 83, "ether2") + sbox(420, 60, 90, 46, ["Switch"]) + sln(510, 83, 550, 83) + sbox(550, 60, 80, 46, ["PC", "192.168.10.20"])),
       opts: shuffleArr([{ t: "ether1", ok: true }, { t: "ether2", ok: false }, { t: "bridge LAN", ok: false }, { t: "semua interface sekaligus", ok: false }]) }));
     fbAdd("gambar", "l", () => {
@@ -2137,10 +2381,10 @@ w||File Storage||Tampilkan daftar folder yang sedang dibagikan melalui SMB. Keti
 w||Active Directory||Server sudah memiliki role AD DS. Ketik perintah untuk membuat forest baru dengan domain smk.local.||Install-ADDSForest -DomainName smk.local
 c||Cisco||Ketik perintah di mode interface untuk mengaktifkan interface yang administratively down.||no shutdown
 c||Cisco||Ketik perintah untuk menyimpan running-config ke startup-config.||write memory ## copy running-config startup-config
-c||Cisco||Buat default route (semua tujuan) melalui next-hop 192.168.100.2. Ketik perintahnya.||ip route 0.0.0.0 0.0.0.0 192.168.100.2
-m||MikroTik||Tampilkan daftar alamat IP pada semua interface MikroTik. Ketik perintahnya.||/ip address print
-m||MikroTik||Buat aturan NAT agar LAN dapat internet lewat WAN ether1. Ketik perintah lengkapnya.||/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade
-m||MikroTik||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik perintahnya.||/ping 8.8.8.8 count=4
+c||Static Route dan Default Route||Buat default route (semua tujuan) melalui next-hop 192.168.100.2. Ketik perintahnya.||ip route 0.0.0.0 0.0.0.0 192.168.100.2
+m||Dasar Router dan Interface MikroTik||Tampilkan daftar alamat IP pada semua interface MikroTik. Ketik perintahnya.||/ip address print
+m||NAT Masquerade MikroTik||Buat aturan NAT agar LAN dapat internet lewat WAN ether1. Ketik perintah lengkapnya.||/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade
+m||DHCP Client dan Koneksi WAN||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik perintahnya.||/ping 8.8.8.8 count=4
 `;
     fbRows(TYPE_DATA).forEach(([g, mod, q, a]) => fbAdd("type", g, () => ({ kind: "type", t: "type", g: GCODE[g], mod, q, ans: a.split("##").map(x => x.trim()) })));
     (() => {
@@ -2323,18 +2567,28 @@ m||MikroTik||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik per
       if (c === "configure terminal") { if (s.mode !== "priv") return err; s.mode = "config"; return "Enter configuration commands, one per line. End with CNTL/Z."; }
       if ((m = /^hostname (\S+)$/.exec(c))) { if (s.mode !== "config") return err; s.host = m[1]; return ""; }
       if ((m = /^enable secret (\S+)$/.exec(c))) { if (s.mode !== "config") return err; s.secret = m[1]; return ""; }
-      if (/^interface gigabitethernet0\/0$/.test(c)) { if (s.mode !== "config") return err; s.mode = "if"; return ""; }
+      if ((m = /^interface (vlan \d+|\S+)$/.exec(c))) { if (s.mode !== "config") return err; s.mode = "if"; s.iface = m[1]; return ""; }
+      if ((m = /^ip default-gateway (\S+)$/.exec(c))) { if (s.mode !== "config") return err; s.dgw = m[1]; return ""; }
+      if ((m = /^vlan (\d+)$/.exec(c))) { if (s.mode !== "config") return err; s.vlans = s.vlans || {}; if (s.vlans[m[1]] === undefined) s.vlans[m[1]] = ""; s.mode = "vlan"; s.curVlan = m[1]; return ""; }
+      if ((m = /^name (\S+)$/.exec(c))) { if (s.mode !== "vlan") return err; s.vlans[s.curVlan] = m[1]; return ""; }
+      if (c === "switchport mode access") { if (s.mode !== "if") return err; s.ports = s.ports || {}; s.ports[s.iface] = Object.assign(s.ports[s.iface] || {}, { mode: "access" }); return ""; }
+      if ((m = /^switchport access vlan (\d+)$/.exec(c))) { if (s.mode !== "if") return err; s.ports = s.ports || {}; s.ports[s.iface] = Object.assign(s.ports[s.iface] || {}, { vlan: m[1] }); return ""; }
+      if ((m = /^ip dhcp excluded-address (\S+) (\S+)$/.exec(c))) { if (s.mode !== "config") return err; s.excl = m[1] + " " + m[2]; return ""; }
+      if ((m = /^ip dhcp pool (\S+)$/.exec(c))) { if (s.mode !== "config") return err; s.pool = m[1]; s.mode = "dhcp"; return ""; }
+      if ((m = /^network (\S+) (\S+)$/.exec(c))) { if (s.mode !== "dhcp") return err; s.dnet = m[1] + " " + m[2]; return ""; }
+      if ((m = /^default-router (\S+)$/.exec(c))) { if (s.mode !== "dhcp") return err; s.drouter = m[1]; return ""; }
+      if ((m = /^dns-server (\S+)$/.exec(c))) { if (s.mode !== "dhcp") return err; s.ddns = m[1]; return ""; }
       if ((m = /^ip address (\S+) (\S+)$/.exec(c))) { if (s.mode !== "if") return err; s.ip = m[1]; s.mask = m[2]; return ""; }
       if (c === "no shutdown") { if (s.mode !== "if") return err; s.up = 1; return "%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up"; }
       if ((m = /^ip route (\S+) (\S+) (\S+)$/.exec(c))) { if (s.mode !== "config") return err; (s.routes = s.routes || []).push([m[1], m[2], m[3]].join(" ")); return ""; }
-      if (c === "exit") { s.mode = s.mode === "if" ? "config" : s.mode === "config" ? "priv" : s.mode === "priv" ? "user" : "user"; return ""; }
-      if (c === "end") { if (s.mode === "if" || s.mode === "config") s.mode = "priv"; return ""; }
+      if (c === "exit") { s.mode = ({ if: "config", vlan: "config", dhcp: "config", config: "priv", priv: "user" })[s.mode] || "user"; return ""; }
+      if (c === "end") { if (s.mode !== "user") s.mode = "priv"; return ""; }
       if (c === "write memory") { if (s.mode === "user") return err; s.saved = 1; return "Building configuration...\n[OK]"; }
       if (c === "show ip interface brief") { if (s.mode === "user") return err; return `Interface          IP-Address     OK? Method Status                Protocol\nGigabitEthernet0/0 ${s.ip || "unassigned"} YES manual ${s.up ? "up                    up" : "administratively down down"}`; }
       if (c === "show ip route") { if (s.mode === "user") return err; s.viewed = 1; return "Codes: C - connected, S - static\n" + (s.ip ? `C    ${s.ip} is directly connected, GigabitEthernet0/0\n` : "") + (s.routes || []).map(r => `S    ${r.split(" ")[0]}/24 [1/0] via ${r.split(" ")[2]}`).join("\n"); }
       return null;
     }
-    const ciscoPrompt = s => { const h = (s.host || "router").toUpperCase().replace(/^ROUTER$/, "Router"); return h + ({ user: ">", priv: "#", config: "(config)#", if: "(config-if)#" })[s.mode]; };
+    const ciscoPrompt = s => { const h = (s.host || "router").toUpperCase().replace(/^ROUTER$/, "Router").replace(/^SWITCH$/, "Switch"); return h + ({ user: ">", priv: "#", config: "(config)#", if: "(config-if)#", vlan: "(config-vlan)#", dhcp: "(dhcp-config)#" })[s.mode]; };
     fbAdd("sim", "c", () => {
       const X = 10 + fRnd(80);
       return mkSim("cisco", "Cisco Packet Tracer", `Konfigurasi router baru: beri hostname R1, password privileged terenkripsi tjkt123, alamat 192.168.${X}.1 255.255.255.0 pada GigabitEthernet0/0, aktifkan interface, lalu simpan konfigurasi. Mulai dari mode user (boleh memakai singkatan IOS).`,
@@ -2344,7 +2598,7 @@ m||MikroTik||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik per
     });
     fbAdd("sim", "c", () => {
       const Y = 21 + fRnd(60);
-      return mkSim("cisco", "Static Route Cisco", `R1 terhubung ke R2 (next-hop 192.168.100.2). Buat static route ke LAN R2 yaitu 192.168.${Y}.0/24, periksa dengan show ip route, lalu simpan konfigurasi. Mulai dari mode user.`,
+      return mkSim("cisco", "Static Route dan Default Route", `R1 terhubung ke R2 (next-hop 192.168.100.2). Buat static route ke LAN R2 yaitu 192.168.${Y}.0/24, periksa dengan show ip route, lalu simpan konfigurasi. Mulai dari mode user.`,
         () => ({ mode: "user", host: "R1", routes: [], viewed: 0, saved: 0, ip: "192.168.10.1" }), ciscoExec,
         [["Static route benar", s => (s.routes || []).includes(`192.168.${Y}.0 255.255.255.0 192.168.100.2`)], ["Tabel routing diperiksa", s => s.viewed], ["Konfigurasi disimpan", s => s.saved]],
         ["enable", "configure terminal", `ip route 192.168.${Y}.0 255.255.255.0 192.168.100.2`, "end", "show ip route", "write memory"], ciscoPrompt);
@@ -2353,7 +2607,7 @@ m||MikroTik||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik per
     // MikroTik
     fbAdd("sim", "m", () => {
       const X = 10 + fRnd(80);
-      return mkSim("mikrotik", "MikroTik", `Router MikroTik baru: ether1 ke ISP, ether2 ke LAN. Beri IP 192.168.${X}.1/24 pada ether2, aktifkan DHCP client pada ether1, dan buat NAT masquerade agar LAN dapat internet.`,
+      return mkSim("mikrotik", "NAT Masquerade MikroTik", `Router MikroTik baru: ether1 ke ISP, ether2 ke LAN. Beri IP 192.168.${X}.1/24 pada ether2, aktifkan DHCP client pada ether1, dan buat NAT masquerade agar LAN dapat internet.`,
         () => ({ addr: "", ifc: "", dc: "", dcOn: 0, nat: null }),
         (s, c) => {
           let m;
@@ -2367,7 +2621,7 @@ m||MikroTik||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik per
         [["IP LAN pada ether2", s => s.addr === `192.168.${X}.1/24` && s.ifc === "ether2"], ["DHCP client aktif pada ether1", s => s.dc === "ether1" && s.dcOn], ["NAT masquerade pada ether1", s => s.nat && s.nat.chain === "srcnat" && s.nat.action === "masquerade" && s.nat["out-interface"] === "ether1"]],
         [`/ip address add address=192.168.${X}.1/24 interface=ether2`, "/ip dhcp-client add interface=ether1 disable=no", "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade"], "[admin@MikroTik] >");
     });
-    fbAdd("sim", "m", () => mkSim("mikrotik", "MikroTik", "Router MikroTik online (WAN sudah ber-IP) tetapi /ping google.com gagal. Atur DNS server 8.8.8.8 dengan allow-remote-requests=yes, uji /ping 8.8.8.8, lalu uji /ping google.com sampai berhasil.",
+    fbAdd("sim", "m", () => mkSim("mikrotik", "DNS pada MikroTik", "Router MikroTik online (WAN sudah ber-IP) tetapi /ping google.com gagal. Atur DNS server 8.8.8.8 dengan allow-remote-requests=yes, uji /ping 8.8.8.8, lalu uji /ping google.com sampai berhasil.",
       () => ({ dns: "", allow: 0, p8: 0, pg: 0 }),
       (s, c) => {
         let m;
@@ -2378,6 +2632,118 @@ m||MikroTik||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik per
       },
       [["DNS 8.8.8.8 + allow-remote-requests", s => s.dns.includes("8.8.8.8") && s.allow], ["Ping 8.8.8.8 berhasil", s => s.p8], ["Ping google.com berhasil", s => s.pg]],
       ["/ip dns set servers=8.8.8.8 allow-remote-requests=yes", "/ping 8.8.8.8 count=4", "/ping google.com count=4"], "[admin@MikroTik] >"));
+
+    // ---------- Soal tambahan untuk bab Cisco (3.2-3.10) dan MikroTik (4.1-4.10) ----------
+    const PG_DATA2 = `
+c||Konfigurasi Dasar Switch Cisco||Switch Cisco sudah diberi IP pada interface vlan 1 tetapi tidak dapat di-ping dari jaringan lain. Konfigurasi yang kemungkinan terlewat?||ip default-gateway 192.168.10.1 pada mode konfigurasi global||ip route 0.0.0.0 0.0.0.0 pada interface||no shutdown pada fastethernet0/1||hostname SW1
+c||Konfigurasi Dasar Switch Cisco||Mengapa IP manajemen pada switch Layer 2 diberikan pada interface vlan 1 (SVI), bukan pada port fisik?||Port switch Layer 2 tidak memiliki IP; SVI VLAN 1 dipakai sebagai antarmuka manajemen||Port fisik tidak dapat diaktifkan||VLAN 1 menggantikan hostname||SVI mempercepat switching
+c||Pengamanan Akses Console dan VTY||Admin dapat melakukan Telnet ke router tetapi muncul pesan Password required, but none set. Penyebab paling tepat?||Line vty belum diberi password sementara perintah login sudah aktif||enable secret belum dibuat||Hostname belum diatur||Interface masih down
+c||Pengamanan Akses Console dan VTY||Apa fungsi perintah login pada konfigurasi line?||Mewajibkan autentikasi password line sebelum akses diberikan||Menyimpan konfigurasi||Mengaktifkan interface||Membuat user baru
+c||DHCP Server pada Router Cisco||Client DHCP mendapat IP 192.168.10.1 yang sama dengan interface router sehingga terjadi konflik. Perintah yang kurang?||ip dhcp excluded-address 192.168.10.1 192.168.10.10||network 192.168.10.0 255.255.255.0||dns-server 8.8.8.8||enable secret tjkt123
+c||DHCP Server pada Router Cisco||Client mendapat IP dari DHCP tetapi tidak dapat membuka internet karena gateway kosong. Perintah yang ditambahkan pada pool?||default-router 192.168.10.1||ip route 0.0.0.0 0.0.0.0||hostname R1||no shutdown
+c||Static Route dan Default Route||R1 hanya mengenal jaringan yang terhubung langsung. Agar semua tujuan tak dikenal dikirim ke R2 (192.168.100.2), perintah yang tepat?||ip route 0.0.0.0 0.0.0.0 192.168.100.2||ip route 192.168.100.0 255.255.255.0 0.0.0.0||ip address 0.0.0.0 0.0.0.0||network 0.0.0.0
+c||Static Route dan Default Route||Pada tabel routing, kode S* menandakan?||Static route yang menjadi kandidat default route||Rute RIP||Rute OSPF||Rute connected
+c||VLAN pada Switch Cisco||Port Fa0/1 sudah diberi switchport access vlan 10, tetapi PC pada port itu tidak dapat berkomunikasi dengan PC lain di VLAN 10. Apa yang pertama diperiksa?||Apakah VLAN 10 sudah dibuat dan port berada di mode access (show vlan brief)||Apakah hostname sudah benar||Apakah enable secret sudah ada||Apakah ada rute default
+c||VLAN pada Switch Cisco||Perintah show vlan brief berguna untuk?||Melihat daftar VLAN beserta port anggotanya||Menyimpan konfigurasi||Menguji ping||Melihat tabel routing
+c||Inter-VLAN Routing (Router-on-a-Stick)||Subinterface g0/0.10 sudah diberi IP tetapi PC VLAN 10 gagal mencapai gateway. Perintah penting yang terlewat pada subinterface?||encapsulation dot1q 10||network 192.168.10.0||switchport mode access||ip nat inside
+c||Inter-VLAN Routing (Router-on-a-Stick)||Mengapa interface fisik g0/0 harus di-no shutdown walaupun IP diberikan pada subinterface?||Subinterface bergantung pada interface fisik; bila fisik down semua subinterface ikut down||IP tidak membutuhkan interface aktif||Encapsulation otomatis menyalakan interface||Tidak perlu karena subinterface mandiri
+c||Routing Dinamis RIPv2||Setelah router rip dan version 2, R1 tidak mengiklankan jaringan 192.168.100.0. Perintah yang kurang?||network 192.168.100.0 pada konfigurasi router rip||ip route 192.168.100.0||no shutdown||enable secret
+c||Routing Dinamis RIPv2||Apa fungsi no auto-summary pada RIPv2?||Menonaktifkan ringkasan otomatis ke batas kelas sehingga subnet dilaporkan apa adanya||Mematikan proses RIP||Menyimpan konfigurasi||Menghapus semua network
+c||Routing Dinamis OSPF||Dua router OSPF tidak membentuk neighbor karena pada perintah network dipakai 255.255.255.0. Kesalahannya?||OSPF memakai wildcard mask (0.0.0.255), bukan subnet mask||OSPF membutuhkan password VTY||Area harus bernomor 1||Router-id harus sama dengan IP LAN
+c||Routing Dinamis OSPF||Perintah show ip ospf neighbor dipakai untuk?||Memeriksa router tetangga yang sudah membentuk adjacency||Melihat password router||Menyimpan konfigurasi||Mengaktifkan interface
+c||NAT Overload (PAT)||NAT overload sudah dikonfigurasi tetapi show ip nat translations kosong dan PC LAN tidak dapat keluar. Kemungkinan terlewat?||Penandaan ip nat inside dan ip nat outside pada interface yang tepat||hostname||banner motd||login pada line vty
+c||NAT Overload (PAT)||Mengapa access-list 1 permit 192.168.10.0 0.0.0.255 diperlukan pada NAT overload?||Menentukan alamat sumber mana yang boleh diterjemahkan||Menutup port tertentu||Mengatur DNS||Memberi IP pada interface
+m||Dasar Router dan Interface MikroTik||Admin ingin mengganti nama router agar mudah dikenali di jaringan. Perintah yang tepat?||/system identity set name=RB-TJKT||/interface set name=RB-TJKT||/ip address add address=RB-TJKT||/ping RB-TJKT
+m||Dasar Router dan Interface MikroTik||Pada /interface print, interface bertanda X berarti?||Interface dinonaktifkan (disabled)||Interface sedang running||Interface adalah slave||Interface dinamis
+m||DHCP Client dan Koneksi WAN||/ip dhcp-client print menampilkan status searching pada ether1. Artinya?||Router belum mendapat alamat dari DHCP server ISP; periksa kabel atau ISP||Sudah terhubung sempurna||NAT sudah aktif||DNS berfungsi
+m||DHCP Client dan Koneksi WAN||Mengapa DHCP client dipasang pada ether1, bukan ether2?||ether1 menghadap ISP (WAN) sehingga menerima IP dari ISP||ether2 tidak dapat memakai DHCP||Agar LAN mendapat IP||Tidak ada alasan khusus
+m||NAT Masquerade MikroTik||/ip firewall nat print menunjukkan masquerade dengan out-interface=ether2 dan client tetap tidak bisa internet. Koreksi yang tepat?||Ganti out-interface menjadi ether1 (WAN)||Ganti chain menjadi dstnat||Ganti action menjadi accept||Hapus DHCP server
+m||NAT Masquerade MikroTik||Mengapa masquerade memakai chain srcnat?||NAT ini mengubah alamat sumber paket yang keluar dari LAN||srcnat dipakai untuk menerima paket dari luar||srcnat mengatur DNS||srcnat mempercepat DHCP
+m||DNS pada MikroTik||Client memakai router sebagai DNS, router dapat resolve nama tetapi client gagal. Pengaturan yang kemungkinan hilang?||allow-remote-requests=yes pada /ip dns||servers kosong pada DHCP client||Masquerade pada ether2||Pool DHCP
+m||DNS pada MikroTik||Fungsi /ip dns cache flush?||Mengosongkan cache DNS router agar resolusi nama diulang||Menghapus server DNS||Menghapus NAT||Me-restart router
+m||DHCP Server LAN MikroTik||Client LAN tidak mendapat IP walau pool dan network sudah dibuat. /ip dhcp-server print menunjukkan server berstatus invalid atau disabled. Dugaan paling tepat?||DHCP server belum diaktifkan (disabled=no) atau interface dan pool tidak sesuai||DNS router salah||Masquerade belum dibuat||Identity router salah
+m||DHCP Server LAN MikroTik||Fungsi opsi gateway pada /ip dhcp-server network?||Memberikan default gateway kepada client||Membatasi bandwidth||Membuat NAT||Menyimpan backup
+m||Static Route MikroTik||Router tidak bisa mencapai LAN 192.168.20.0/24 meskipun link ke router sebelah (192.168.100.2) up. Perintah yang tepat?||/ip route add dst-address=192.168.20.0/24 gateway=192.168.100.2||/ip address add address=192.168.20.0/24||/ip dns set servers=192.168.100.2||/ip pool add ranges=192.168.20.0/24
+m||Static Route MikroTik||dst-address=0.0.0.0/0 pada /ip route add dipakai untuk?||Default route untuk semua tujuan yang tidak dikenal||Rute loopback||Rute DHCP||Rute khusus LAN
+m||Firewall Filter MikroTik||Aturan drop semua input dari ether1 diletakkan sebelum aturan accept established,related sehingga sesi yang berjalan terputus. Pelajarannya?||Urutan aturan menentukan hasil; accept established/related harus berada di atas aturan drop||Drop harus selalu aturan pertama||Chain input salah||Firewall hanya boleh satu aturan
+m||Firewall Filter MikroTik||Aturan connection-state=invalid action=drop berfungsi untuk?||Membuang paket tidak valid yang tidak terkait koneksi yang dikenal||Mengizinkan semua trafik||Mengatur NAT||Mengatur DNS
+m||Limit Bandwidth (Simple Queue)||Pada simple queue, max-limit=5M/5M berarti?||Batas upload dan download masing-masing 5 Mbps||Maksimum 5 koneksi||Durasi 5 menit||Ukuran file 5 MB
+m||Limit Bandwidth (Simple Queue)||Admin ingin menaikkan batas queue limit-lab yang sudah ada tanpa membuat queue baru. Perintah yang tepat?||/queue simple set limit-lab max-limit=10M/10M||/queue simple add name=limit-lab||/queue simple remove limit-lab||/queue simple print
+m||Backup dan Restore Konfigurasi||Mengapa file .backup tidak disarankan dipindah ke router MikroTik tipe berbeda?||File .backup terikat perangkat dan versi; gunakan /export yang berupa teks portabel||File .backup lebih kecil||File .backup tidak dapat disimpan||/export menghapus konfigurasi
+m||Backup dan Restore Konfigurasi||Perintah untuk melihat file backup yang tersimpan di router?||/file print||/system identity print||/ip address print||/ping 8.8.8.8
+`;
+    fbRows(PG_DATA2).forEach(([g, mod, q, ok, ...bad]) => fbAdd("pg", g, () => ({ kind: "pg", t: "pg", g: GCODE[g], mod, q, opts: shuffleArr([{ t: ok, ok: true }, ...bad.map(t => ({ t, ok: false }))]) })));
+
+    const SHOT_DATA2 = `
+c||Konfigurasi Dasar Switch Cisco||Apa arti hasil show ip interface brief pada switch berikut?||Interface   IP-Address     OK? Method Status Protocol~Vlan1       192.168.10.2   YES manual up     up||SVI VLAN 1 sudah memiliki IP manajemen dan berstatus up||VLAN 1 belum diberi IP||Interface administratively down||Switch tidak memiliki VLAN
+c||DHCP Server pada Router Cisco||Hasil show ip dhcp binding menunjukkan apa?||IP address      Hardware address   Lease expiration     Type~192.168.10.11  0001.4321.AAAA     Dec 14 2026 10:00   Automatic||PC sudah mendapat IP 192.168.10.11 secara otomatis dari pool DHCP router||DHCP sedang mati||Alamat diberikan manual||IP 192.168.10.1 dipakai client
+c||VLAN pada Switch Cisco||Berdasarkan show vlan brief, port mana yang menjadi anggota VLAN 10?||VLAN Name     Status  Ports~1    default  active  Fa0/2, Fa0/3~10   TJKT     active  Fa0/1||Fa0/1||Fa0/2||Fa0/3||Tidak ada port
+c||NAT Overload (PAT)||Apa kesimpulan dari tabel NAT yang kosong setelah PC LAN mencoba membuka internet?||R1# show ip nat translations~Pro Inside global  Inside local  Outside local  Outside global~(kosong)||Belum ada trafik yang diterjemahkan; periksa ip nat inside/outside, ACL, dan perintah overload||NAT berfungsi sempurna||Interface sudah up||DHCP aktif
+c||Routing Dinamis OSPF||Apa arti state FULL pada neighbor OSPF berikut?||Neighbor ID  Pri State    Dead Time Address        Interface~2.2.2.2      1   FULL/DR  00:00:33  192.168.100.2  GigabitEthernet0/1||Adjacency OSPF dengan R2 terbentuk sempurna||OSPF mati||Kabel putus||Password salah
+m||DHCP Server LAN MikroTik||Apa arti hasil lease print berikut?||[admin@MikroTik] > /ip dhcp-server lease print~# ADDRESS        MAC-ADDRESS        STATUS~0 192.168.10.101 00:0C:29:AA:BB:CC bound||Client sudah mendapat IP 192.168.10.101 dari DHCP server router||DHCP server mati||IP statis||Lease kedaluwarsa
+m||Static Route MikroTik||Paket ke 192.168.20.5 akan memakai rute yang mana?||[admin@MikroTik] > /ip route print~# DST-ADDRESS      GATEWAY~0 A S 0.0.0.0/0     192.168.100.2~1 A S 192.168.20.0/24 192.168.100.2||Rute nomor 1 karena lebih spesifik daripada default route||Rute nomor 0 saja||Rute DHCP||Tidak ada rute
+m||Firewall Filter MikroTik||Mengapa urutan aturan berikut bermasalah?||[admin@MikroTik] > /ip firewall filter print~0 chain=input in-interface=ether1 action=drop~1 chain=input connection-state=established,related action=accept||Aturan drop berada di atas aturan accept sehingga koneksi yang sudah berjalan ikut terputus||Chain salah||Interface salah||Aturan accept tidak diperlukan
+m||Limit Bandwidth (Simple Queue)||Apa arti max-limit pada antrean berikut?||[admin@MikroTik] > /queue simple print~0 name="limit-lab" target=192.168.10.0/24 max-limit=5M/5M||Batas kecepatan upload dan download 5 Mbps untuk jaringan 192.168.10.0/24||Batas jumlah koneksi||Batas durasi||Ukuran file
+`;
+    fbRows(SHOT_DATA2).forEach(([g, mod, q, shot, ok, ...bad]) => fbAdd("gambar", g, () => ({ kind: "gambar", t: "pg", g: GCODE[g], mod, q, shot: shot.replace(/~/g, "\n"), opts: shuffleArr([{ t: ok, ok: true }, ...bad.map(t => ({ t, ok: false }))]) })));
+
+    const MATCH_DATA2 = `
+c||Perintah show Cisco||Cocokkan perintah show dengan informasi yang ditampilkan.||show ip interface brief=>Ringkasan IP dan status interface;;show ip route=>Tabel routing;;show vlan brief=>Daftar VLAN dan anggota port;;show ip dhcp binding=>Client yang sudah mendapat IP DHCP;;show ip ospf neighbor=>Router tetangga OSPF;;show running-config=>Konfigurasi yang sedang berjalan
+m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi yang ditampilkan.||/ip address print=>Daftar alamat IP pada interface;;/ip route print=>Tabel routing;;/ip dhcp-server lease print=>Client yang mendapat IP dari DHCP server;;/ip firewall nat print=>Aturan NAT;;/queue simple print=>Daftar antrean pembatas bandwidth;;/file print=>Daftar file termasuk backup
+`;
+    fbRows(MATCH_DATA2).forEach(([g, mod, q, pr]) => { const pairs = pr.split(";;").map(x => x.split("=>")); fbAdd("match", g, () => matchQ(g, mod, q, pairs)); });
+
+    fbAdd("sim", "c", () => mkSim("cisco", "Konfigurasi Dasar Switch Cisco", "Switch baru: beri hostname SW1, IP manajemen 192.168.10.2 255.255.255.0 pada interface vlan 1 (aktifkan), dan default gateway 192.168.10.1. Mulai dari mode user.",
+      () => ({ mode: "user", host: "switch", secret: "", ip: "", mask: "", up: 0, saved: 0 }), ciscoExec,
+      [["Hostname SW1", s => s.host === "sw1"], ["IP manajemen pada VLAN 1", s => s.iface === "vlan 1" && s.ip === "192.168.10.2" && s.mask === "255.255.255.0"], ["Interface VLAN 1 aktif", s => s.up], ["Default gateway 192.168.10.1", s => s.dgw === "192.168.10.1"]],
+      ["enable", "configure terminal", "hostname SW1", "interface vlan 1", "ip address 192.168.10.2 255.255.255.0", "no shutdown", "exit", "ip default-gateway 192.168.10.1"], ciscoPrompt));
+    fbAdd("sim", "c", () => mkSim("cisco", "DHCP Server pada Router Cisco", "Jadikan R1 DHCP server: kecualikan 192.168.10.1 sampai 192.168.10.10, buat pool LAN-TJKT untuk 192.168.10.0 255.255.255.0 dengan default router 192.168.10.1 dan DNS 8.8.8.8. Mulai dari mode user.",
+      () => ({ mode: "user", host: "r1", saved: 0 }), ciscoExec,
+      [["Alamat dikecualikan", s => s.excl === "192.168.10.1 192.168.10.10"], ["Pool LAN-TJKT dan network", s => s.pool === "lan-tjkt" && s.dnet === "192.168.10.0 255.255.255.0"], ["Default router 192.168.10.1", s => s.drouter === "192.168.10.1"], ["DNS server 8.8.8.8", s => s.ddns === "8.8.8.8"]],
+      ["enable", "configure terminal", "ip dhcp excluded-address 192.168.10.1 192.168.10.10", "ip dhcp pool LAN-TJKT", "network 192.168.10.0 255.255.255.0", "default-router 192.168.10.1", "dns-server 8.8.8.8", "end"], ciscoPrompt));
+    fbAdd("sim", "c", () => mkSim("cisco", "VLAN pada Switch Cisco", "Pada switch SW1, buat VLAN 10 bernama TJKT lalu jadikan FastEthernet0/1 access port anggota VLAN 10. Mulai dari mode user.",
+      () => ({ mode: "user", host: "sw1", saved: 0 }), ciscoExec,
+      [["VLAN 10 dibuat", s => s.vlans && s.vlans["10"] !== undefined], ["VLAN 10 bernama TJKT", s => s.vlans && s.vlans["10"] === "tjkt"], ["Fa0/1 berada pada mode access", s => s.ports && s.ports["fastethernet0/1"] && s.ports["fastethernet0/1"].mode === "access"], ["Fa0/1 anggota VLAN 10", s => s.ports && s.ports["fastethernet0/1"] && s.ports["fastethernet0/1"].vlan === "10"]],
+      ["enable", "configure terminal", "vlan 10", "name TJKT", "exit", "interface fastethernet0/1", "switchport mode access", "switchport access vlan 10", "end"], ciscoPrompt));
+    fbAdd("sim", "m", () => {
+      const X = 10 + fRnd(80), net = `192.168.${X}`;
+      return mkSim("mikrotik", "DHCP Server LAN MikroTik", `Buat DHCP server LAN: pool pool-lan ${net}.100-${net}.200, network ${net}.0/24 dengan gateway ${net}.1, server dhcp-lan pada ether2 memakai pool tersebut dan aktif, lalu periksa lease.`,
+        () => ({ pool: null, net: null, srv: null, viewed: 0 }),
+        (s, c) => {
+          let m;
+          if ((m = /^ip pool add (.*)$/.exec(c))) { const k = fKv(m[1]); s.pool = { name: k.name, ranges: k.ranges }; return ""; }
+          if ((m = /^ip dhcp-server network add (.*)$/.exec(c))) { const k = fKv(m[1]); s.net = { address: k.address, gateway: k.gateway }; return ""; }
+          if ((m = /^ip dhcp-server add (.*)$/.exec(c))) { const k = fKv(m[1]); s.srv = { name: k.name, ifc: k.interface, pool: k["address-pool"], dis: k.disabled }; return ""; }
+          if (/^ip dhcp-server lease print$/.test(c)) { s.viewed = 1; return s.srv && s.pool && s.net ? "# ADDRESS  MAC-ADDRESS  STATUS\n(belum ada client yang meminta IP)" : "(kosong)"; }
+          return null;
+        },
+        [["IP pool benar", s => s.pool && s.pool.ranges === `${net}.100-${net}.200`], ["Network DHCP dan gateway benar", s => s.net && s.net.address === `${net}.0/24` && s.net.gateway === `${net}.1`], ["DHCP server aktif pada ether2 memakai pool", s => s.srv && s.pool && s.srv.ifc === "ether2" && s.srv.pool === s.pool.name && s.srv.dis !== "yes"], ["Lease diperiksa", s => s.viewed]],
+        [`/ip pool add name=pool-lan ranges=${net}.100-${net}.200`, `/ip dhcp-server network add address=${net}.0/24 gateway=${net}.1`, "/ip dhcp-server add name=dhcp-lan interface=ether2 address-pool=pool-lan disabled=no", "/ip dhcp-server lease print"], "[admin@MikroTik] >");
+    });
+    fbAdd("sim", "m", () => {
+      const Y = 21 + fRnd(60);
+      return mkSim("mikrotik", "Static Route MikroTik", `Router sebelah berada di 192.168.100.2 dan memiliki LAN 192.168.${Y}.0/24. Buat static route ke LAN tersebut, periksa tabel routing, lalu uji dengan ping 192.168.${Y}.1 count=4.`,
+        () => ({ routes: [], viewed: 0, ok: 0 }),
+        (s, c) => {
+          let m;
+          if ((m = /^ip route add (.*)$/.exec(c))) { const k = fKv(m[1]); s.routes.push({ dst: k["dst-address"], gw: k.gateway }); return ""; }
+          if (/^ip route print$/.test(c)) { s.viewed = 1; return "# DST-ADDRESS  GATEWAY\n" + s.routes.map((r, i) => `${i} A S ${r.dst}  ${r.gw}`).join("\n"); }
+          if ((m = /^ping 192\.168\.(\d+)\.1(?: count=\d+)?$/.exec(c))) { const hit = s.routes.some(r => r.gw === "192.168.100.2" && (r.dst === `192.168.${m[1]}.0/24` || r.dst === "0.0.0.0/0")); if (hit) { s.ok = 1; return "sent=4 received=4 packet-loss=0%"; } return "timeout\nsent=4 received=0 packet-loss=100%"; }
+          return null;
+        },
+        [["Static route ke LAN tujuan", s => s.routes.some(r => r.dst === `192.168.${Y}.0/24` && r.gw === "192.168.100.2")], ["Tabel routing diperiksa", s => s.viewed], ["Ping ke LAN tujuan berhasil", s => s.ok]],
+        [`/ip route add dst-address=192.168.${Y}.0/24 gateway=192.168.100.2`, "/ip route print", `/ping 192.168.${Y}.1 count=4`], "[admin@MikroTik] >");
+    });
+    fbAdd("sim", "m", () => mkSim("mikrotik", "Firewall Filter MikroTik", "Amankan router: izinkan koneksi established,related pada chain input, lalu buang semua akses input dari WAN ether1. Urutan aturan harus benar agar koneksi berjalan tidak terputus. Periksa dengan print.",
+      () => ({ rules: [], viewed: 0 }),
+      (s, c) => {
+        let m;
+        if ((m = /^ip firewall filter add (.*)$/.exec(c))) { s.rules.push(fKv(m[1])); return ""; }
+        if (/^ip firewall filter print$/.test(c)) { s.viewed = 1; return s.rules.map((r, i) => `${i} chain=${r.chain} action=${r.action}`).join("\n") || "(kosong)"; }
+        return null;
+      },
+      [["Aturan accept established,related", s => s.rules.some(r => r.chain === "input" && r["connection-state"] === "established,related" && r.action === "accept")], ["Aturan drop dari ether1", s => s.rules.some(r => r.chain === "input" && r["in-interface"] === "ether1" && r.action === "drop")], ["Urutan: accept sebelum drop", s => { const a = s.rules.findIndex(r => r["connection-state"] === "established,related" && r.action === "accept"), d = s.rules.findIndex(r => r["in-interface"] === "ether1" && r.action === "drop"); return a >= 0 && d >= 0 && a < d; }], ["Aturan diperiksa dengan print", s => s.viewed]],
+      ["/ip firewall filter add chain=input connection-state=established,related action=accept", "/ip firewall filter add chain=input in-interface=ether1 action=drop", "/ip firewall filter print"], "[admin@MikroTik] >"));
 
     // ---------- Penyusun ujian ----------
     function pickMix(items, n) {
@@ -2712,15 +3078,17 @@ m||MikroTik||Uji koneksi internet dengan ping 8.8.8.8 sebanyak 4 kali. Ketik per
     }
 
     // Fuzzy & Semantic Command Matching
-    const IOS_KW = ["enable", "configure", "terminal", "hostname", "secret", "interface", "gigabitethernet", "fastethernet", "serial", "ip", "address", "route", "no", "shutdown", "exit", "end", "write", "memory", "copy", "running-config", "startup-config", "show", "password", "line", "console", "vty", "login", "vlan", "name", "switchport", "mode", "access", "trunk", "banner", "motd", "service", "encryption", "dhcp", "pool", "network", "default-router", "dns-server", "ping"];
+    const IOS_KW = ["enable", "configure", "terminal", "hostname", "secret", "interface", "gigabitethernet", "fastethernet", "serial", "ip", "address", "route", "no", "shutdown", "exit", "end", "write", "memory", "copy", "running-config", "startup-config", "show", "password", "line", "console", "vty", "login", "vlan", "name", "switchport", "mode", "access", "trunk", "banner", "motd", "service", "encryption", "dhcp", "pool", "network", "default-router", "dns-server", "ping", "router", "rip", "ospf", "version", "encapsulation", "dot1q", "permit", "area", "inside", "outside", "source", "overload", "transport", "input", "excluded-address", "default-gateway", "auto-summary"];
     function ciscoNorm(s) {
       s = s.replace(/^do\s+/, "");
       s = s.split(" ").map(w => {
         let m;
-        if ((m = /^(?:gigabitethernet|gigabit|gig|gi|g)(\d+\/\d+(?:\/\d+)?)$/.exec(w))) return "gigabitethernet" + m[1];
-        if ((m = /^(?:fastethernet|fa|f)(\d+\/\d+(?:\/\d+)?)$/.exec(w))) return "fastethernet" + m[1];
-        if ((m = /^(?:serial|ser|se|s)(\d+\/\d+(?:\/\d+)?)$/.exec(w))) return "serial" + m[1];
+        if ((m = /^(?:gigabitethernet|gigabit|gig|gi|g)(\d+\/\d+(?:\/\d+)?(?:\.\d+)?)$/.exec(w))) return "gigabitethernet" + m[1];
+        if ((m = /^(?:fastethernet|fa|f)(\d+\/\d+(?:\/\d+)?(?:\.\d+)?)$/.exec(w))) return "fastethernet" + m[1];
+        if ((m = /^(?:serial|ser|se|s)(\d+\/\d+(?:\/\d+)?(?:\.\d+)?)$/.exec(w))) return "serial" + m[1];
         if (w === "en") return "enable";
+        if (w === "sh") return "show";
+        if (w === "ex") return "exit";
         if (w === "t") return "terminal";
         if (/^[a-z-]+$/.test(w)) {
           const c = IOS_KW.filter(k => k.startsWith(w));
