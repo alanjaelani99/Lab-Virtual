@@ -1002,6 +1002,10 @@
     .fsim-in { flex: 1; min-width: 0; background: transparent !important; border: 0 !important; color: #fff !important; outline: 0; padding: 0 !important; font-size: 13px; }
     .fsim-meta { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px 8px; font-size: 11.5px; color: #8aa0bf; }
     .cert-role { white-space: nowrap; font-size: clamp(7px, 1.45vw, 11px); }
+    .mod-card.locked { opacity: 0.55; filter: grayscale(0.7); }
+    .mod-card.next { border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35), 0 8px 28px rgba(56, 189, 248, 0.18); }
+    .sp-lock { background: rgba(148, 163, 184, 0.16); color: var(--muted); border: 1px solid var(--border); }
+    .sp-next { background: rgba(56, 189, 248, 0.18); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.5); }
   </style>
 </head>
 <body>
@@ -1155,6 +1159,7 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button id="btnSimNilai" class="btn btn-gold" onclick="openCertificateModal(currentModuleId)">Lihat &amp; Unduh Nilai (PDF)</button>
             <button id="btnSimUlang" class="btn btn-primary hidden" onclick="startModule(currentModuleId)">↻ Ulangi Materi Ini (Wajib)</button>
+            <button id="btnSimNext" class="btn btn-primary hidden" onclick="startNextModule()">Lanjut ke Materi Berikutnya ▶</button>
             <button class="btn btn-sm" onclick="backToCatalog()">Kembali ke Daftar Materi</button>
           </div>
         </div>
@@ -2102,6 +2107,20 @@ function jsonResponse(payload) {
     }
     function allModulesPassed() { return passedModules().length === MODULES.length; }
 
+    // ===== Jalur belajar berurutan: materi berikutnya terbuka setelah materi sebelumnya lulus (KKM) =====
+    function modPassed(m) { const b = getBestResultForModule(m.id); return !!b && nilaiOf(b) >= KKM; }
+    function nextModule() { return MODULES.find(m => !modPassed(m)) || null; }
+    function isLocked(modId) {
+      const i = MODULES.findIndex(m => m.id === modId);
+      const nm = nextModule();
+      if (i < 0 || !nm) return false;
+      return i > MODULES.indexOf(nm) && !modPassed(MODULES[i]);
+    }
+    function startNextModule() {
+      const nm = nextModule();
+      if (nm) startModule(nm.id); else backToCatalog();
+    }
+
     function handleStartLab(e) {
       e.preventDefault();
       const nama = document.getElementById("inpNama").value.trim();
@@ -2984,6 +3003,8 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
       document.getElementById("sessionStartLabel").textContent = studentData.waktuMulai;
       document.getElementById("sessionRombelLabel").textContent = studentData.rombel;
 
+      const nmv = nextModule();
+      if (nmv) currentOS = nmv.os;
       updateStatsSummary();
       renderModules();
       syncResetsFromSheet();
@@ -3018,10 +3039,11 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
       el.innerHTML = GROUPS.map(g => {
         const ms = MODULES.filter(m => m.os === g.id);
         const ok = ms.filter(m => { const b = getBestResultForModule(m.id); return b && nilaiOf(b) >= KKM; }).length;
-        return `<button class="os-btn ${g.id} ${currentOS === g.id ? "active" : ""}" onclick="switchOS('${g.id}')"><span>${g.icon}</span> Modul ${g.no} · ${g.name.replace("Modul ", "")} (${ok}/${ms.length})</button>`;
+        const lk = ms.length && isLocked(ms[0].id) ? "🔒 " : "";
+        return `<button class="os-btn ${g.id} ${currentOS === g.id ? "active" : ""}" onclick="switchOS('${g.id}')"><span>${g.icon}</span> ${lk}Modul ${g.no} · ${g.name.replace("Modul ", "")} (${ok}/${ms.length})</button>`;
       }).join("");
-      const g = groupOf(currentOS), n = MODULES.filter(m => m.os === g.id).length;
-      document.getElementById("groupInfo").innerHTML = `<b style="color:var(--text);">${g.icon} ${g.name}</b> • ${n} materi diurutkan dari tingkat <b>Dasar → Lanjut</b> (sub-modul ${g.no}.1${n > 1 ? ` – ${g.no}.${n}` : ""}).`;
+      const g = groupOf(currentOS), n = MODULES.filter(m => m.os === g.id).length, nm = nextModule();
+      document.getElementById("groupInfo").innerHTML = `<b style="color:var(--text);">${g.icon} ${g.name}</b> • ${n} materi diurutkan dari tingkat <b>Dasar → Lanjut</b> (sub-modul ${g.no}.1${n > 1 ? ` – ${g.no}.${n}` : ""}).<br>Jalur belajar berurutan: selesaikan setiap materi dengan nilai ≥ ${KKM} untuk membuka materi berikutnya. ${nm ? `Materi berikutnya: <b style="color:var(--cyan);">${nm.num} ${nm.title}</b>.` : "Semua materi lulus. Final Test terbuka."}`;
     }
 
     function renderModules() {
@@ -3034,22 +3056,31 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
         const best = getBestResultForModule(mod.id);
         const nilai = best ? nilaiOf(best) : null;
         const state = !best ? "new" : nilai >= KKM ? "pass" : "fail";
+        const locked = isLocked(mod.id);
+        const nextM = nextModule();
+        const isNext = !!nextM && nextM.id === mod.id;
         const card = document.createElement("article");
-        card.className = `mod-card ${state === "new" ? "" : state}`;
+        card.className = `mod-card ${state === "new" ? "" : state}${locked ? " locked" : ""}${isNext ? " next" : ""}`;
 
-        const badgeHtml = state === "pass"
+        let badgeHtml = state === "pass"
           ? `<span class="status-pill sp-pass">✔ LULUS • ${nilai}</span>`
           : state === "fail"
             ? `<span class="status-pill sp-fail">✖ ${nilai} &lt; KKM ${KKM}</span>`
             : `<span class="status-pill sp-new">Belum dikerjakan</span>`;
+        if (locked) badgeHtml = `<span class="status-pill sp-lock">🔒 Terkunci</span>`;
+        else if (isNext) badgeHtml += ` <span class="status-pill sp-next">▶ Berikutnya</span>`;
 
         const nilaiBtnHtml = best
           ? `<button class="btn btn-sm btn-gold" onclick="openCertificateModal('${mod.id}')">Lihat Nilai</button>`
           : "";
         const startLabel = state === "new" ? "Mulai Praktik" : state === "fail" ? "Ulangi Materi (Wajib)" : "Kerjakan Ulang";
-        const note = state === "fail"
+        let note = state === "fail"
           ? `<p style="font-size:11.5px; color:#fb7185; margin-top:8px;">Nilai di bawah KKM ${KKM}. Ulangi sampai lulus.</p>`
           : "";
+        if (locked) note = `<p style="font-size:11.5px; color:var(--muted); margin-top:8px;">🔒 Selesaikan dulu <b>${nextM.num} ${nextM.title}</b> dengan nilai ≥ ${KKM} untuk membuka materi ini.</p>`;
+        const startBtn = locked
+          ? `<button class="btn btn-sm" disabled style="opacity:0.55; cursor:not-allowed;">🔒 Terkunci</button>`
+          : `<button class="btn btn-sm btn-primary" onclick="startModule('${mod.id}')">${startLabel}</button>`;
 
         card.innerHTML = `
           <div>
@@ -3068,7 +3099,7 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
               <span>Target waktu: ≤ ${formatDuration(mod.targetSec)}</span>
             </div>
             <div class="mod-actions" style="margin-top:12px;">
-              <button class="btn btn-sm btn-primary" onclick="startModule('${mod.id}')">${startLabel}</button>
+              ${startBtn}
               ${nilaiBtnHtml}
             </div>
           </div>
@@ -3181,6 +3212,11 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
     function startModule(modId) {
       const mod = MODULES.find(m => m.id === modId);
       if (!mod) return;
+      if (isLocked(mod.id)) {
+        const nm = nextModule();
+        showToast(`Materi terkunci. Selesaikan dulu ${nm.num} ${nm.title} dengan nilai ≥ ${KKM}.`);
+        return;
+      }
 
       currentModuleId = mod.id;
       currentStepIdx = 0;
@@ -3411,6 +3447,7 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
       document.getElementById("simResultReason").textContent = gradeInfo.reason;
       document.getElementById("btnSimNilai").classList.toggle("hidden", !gradeInfo.lulus);
       document.getElementById("btnSimUlang").classList.toggle("hidden", gradeInfo.lulus);
+      document.getElementById("btnSimNext").classList.toggle("hidden", !(gradeInfo.lulus && nextModule()));
 
       sendRecordToSheet(record);
     }
