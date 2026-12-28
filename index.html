@@ -2396,128 +2396,120 @@ function jsonResponse(payload) {
 
     // Panggilan ke Apps Script (dibaca balasannya). null = server tidak tersedia atau tidak dapat dihubungi.
 // 2) Selalu kembalikan objek { ok, error, message } — tidak lagi menelan error menjadi null
-async function authPost(payload) {
-  const url = getGasUrl();
-  if (!url) {
-    return { ok: false, error: "no_url", message: "URL server belum diatur." };
-  }
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      redirect: "follow",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload)
-    });
-    const text = await res.text();
-    try {
-      const d = JSON.parse(text);
-      return d && typeof d === "object"
-        ? d
-        : { ok: false, error: "bad_response", message: "Respons server tidak valid." };
-    } catch {
-      return {
-        ok: false,
-        error: "not_json",
-        message: "Server tidak mengembalikan JSON (URL salah, belum deploy 'Anyone', atau terblokir login Google)."
-      };
-    }
-  } catch (err) {
-    return {
-      ok: false,
-      error: "network",
-      message: "Tidak dapat terhubung ke server (" + (err && err.message ? err.message : "CORS/jaringan") + ")."
-    };
-  }
-}
-
-// 3) Wajib tersimpan di server saat getGasUrl() terisi (tidak diam-diam lokal saja)
-async function handleSignup(e) {
-  e.preventDefault();
-  const msg = t => setAuthMsg("suMsg", t, false);
-  const nama = document.getElementById("suNama").value.trim().replace(/\s+/g, " ");
-  const nis = document.getElementById("suNis").value.trim();
-  const rombel = document.getElementById("suRombel").value.trim();
-  const pw = document.getElementById("suPass").value;
-  const pw2 = document.getElementById("suPass2").value;
-  const base = makeUsername(nama, nis);
-
-  if (nama.length < 3) return msg("Nama lengkap minimal 3 karakter.");
-  if (!/^\d{3,20}$/.test(nis)) return msg("NIS harus berupa angka (minimal 3 digit).");
-  if (!rombel) return msg("Rombel wajib diisi.");
-  if (!base) return msg("Nama depan harus mengandung huruf agar username dapat dibuat.");
-  if (!checkPassword(pw).ok) return msg("Password belum memenuhi syarat: minimal 6 karakter, kombinasi huruf, angka, dan simbol, tanpa spasi.");
-  if (pw !== pw2) return msg("Pengulangan password tidak sama.");
-  if (pw === nis || pw.toLowerCase() === base) return msg("Password tidak boleh sama dengan NIS atau username.");
-
-  const btn = document.getElementById("suBtn");
-  btn.disabled = true;
-  btn.textContent = "Menyimpan ke server…";
-  try {
-    const accs = getAccounts();
-    const useServer = !!getGasUrl();
-    const letters = "bcdefghijk";
-    let username = "";
-    let ok = false;
-
-    for (let k = 0; k <= 10 && !ok; k++) {
-      const cand = k === 0 ? base : base + letters[k - 1];
-      if (!useServer && accs[cand]) continue;
-
-      if (!useServer) {
-        username = cand;
-        ok = true;
-        break;
-      }
-
-      const srv = await authPost({
-        action: "register",
-        nama, nis, rombel,
-        username: cand,
-        password: pw
-      });
-
-      if (srv.ok) {
-        username = cand;
-        ok = true;
-        break;
-      }
-      if (srv.error === "nis_exists") {
-        return msg(`NIS ${nis} sudah terdaftar di server. Silakan login, atau minta admin mereset password.`);
-      }
-      if (srv.error === "username_exists") {
-        continue; // coba akhiran huruf berikutnya
-      }
-      // Hentikan! Jangan buat akun lokal jika server gagal
-      return msg("Gagal menyimpan ke server: " + (srv.message || srv.error || "kesalahan tidak diketahui"));
+// Panggilan ke Apps Script (dibaca balasannya). null = server tidak tersedia atau tidak dapat dihubungi.
+    async function authPost(payload) {
+      const url = getGasUrl();
+      if (!url) return null;
+      try {
+        const res = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+        const d = await res.json();
+        return d && typeof d === "object" ? d : null;
+      } catch (err) { return null; }
     }
 
-    if (!ok) return msg("Username tidak dapat dibuat. Hubungi admin.");
+    function showAuth(which) {
+      const signup = which === "signup";
+      document.getElementById("authLogin").classList.toggle("hidden", signup);
+      document.getElementById("authSignup").classList.toggle("hidden", !signup);
+      setAuthMsg("lgMsg", ""); setAuthMsg("suMsg", "");
+      try { history.replaceState(null, "", signup ? "#daftar" : location.pathname + location.search); } catch (err) {}
+      if (signup) { updateUsernamePreview(); updatePwRules("suPass", "suRules"); }
+      window.scrollTo(0, 0);
+    }
+    function updateUsernamePreview() {
+      document.getElementById("suUser").value = makeUsername(document.getElementById("suNama").value, document.getElementById("suNis").value);
+    }
 
-    const salt = newSalt();
-    accs[username] = {
-      nama, nis, rombel, username, salt,
-      hash: hashPw(salt, pw),
-      dibuat: formatDateTime(new Date()),
-      mustChange: false
-    };
-    saveAccounts(accs);
+    async function handleSignup(e) {
+      e.preventDefault();
+      const msg = t => setAuthMsg("suMsg", t, false);
+      const nama = document.getElementById("suNama").value.trim().replace(/\s+/g, " ");
+      const nis = document.getElementById("suNis").value.trim();
+      const rombel = document.getElementById("suRombel").value.trim();
+      const pw = document.getElementById("suPass").value, pw2 = document.getElementById("suPass2").value;
+      const base = makeUsername(nama, nis);
+      if (nama.length < 3) return msg("Nama lengkap minimal 3 karakter.");
+      if (!/^\d{3,20}$/.test(nis)) return msg("NIS harus berupa angka (minimal 3 digit).");
+      if (!rombel) return msg("Rombel wajib diisi.");
+      if (!base) return msg("Nama depan harus mengandung huruf agar username dapat dibuat.");
+      const chk = checkPassword(pw);
+      if (!chk.ok) return msg("Password belum memenuhi syarat: minimal 6 karakter, kombinasi huruf, angka, dan simbol, tanpa spasi.");
+      if (pw !== pw2) return msg("Pengulangan password tidak sama.");
+      if (pw === nis || pw.toLowerCase() === base) return msg("Password tidak boleh sama dengan NIS atau username.");
+      const btn = document.getElementById("suBtn");
+      btn.disabled = true; btn.textContent = "Membuat akun…";
+      try {
+        const accs = getAccounts();
+        const sameNis = Object.values(accs).find(a => a.nis === nis);
+        if (sameNis) return msg(`NIS ${nis} sudah terdaftar dengan username ${sameNis.username}. Silakan login, atau minta admin mereset password.`);
+        const letters = "bcdefghijk";
+        let username = "", usedServer = false, ok = false;
+        for (let k = 0; k <= 10 && !ok; k++) {
+          const cand = k === 0 ? base : base + letters[k - 1];
+          if (accs[cand]) continue;
+          const srv = await authPost({ action: "register", nama, nis, rombel, username: cand, password: pw });
+          if (srv === null) { username = cand; ok = true; break; }
+          if (srv.ok) { username = cand; usedServer = true; ok = true; break; }
+          if (srv.error === "nis_exists") return msg(`NIS ${nis} sudah terdaftar. Silakan login, atau minta admin mereset password.`);
+          if (srv.error !== "username_exists") return msg("Server menolak pendaftaran: " + (srv.error || "kesalahan tidak diketahui") + ".");
+        }
+        if (!ok) return msg("Username tidak dapat dibuat. Hubungi admin.");
+        const salt = newSalt();
+        accs[username] = { nama, nis, rombel, username, salt, hash: hashPw(salt, pw), dibuat: formatDateTime(new Date()), mustChange: false };
+        saveAccounts(accs);
+        ["suNama", "suNis", "suRombel", "suUser", "suPass", "suPass2"].forEach(id => { document.getElementById(id).value = ""; });
+        showAuth("login");
+        document.getElementById("lgUser").value = username;
+        document.getElementById("lgPass").focus();
+        const warn = getGasUrl() && !usedServer ? " (Spreadsheet tidak dapat dihubungi, akun tersimpan di perangkat ini saja.)" : "";
+        setAuthMsg("lgMsg", `Akun berhasil dibuat. Username Anda: ${username}.${username !== base ? " (username dasar sudah dipakai, otomatis ditambah huruf)" : ""} Silakan login.${warn}`, true);
+      } finally { btn.disabled = false; btn.textContent = "Buat Akun"; }
+    }
 
-    ["suNama", "suNis", "suRombel", "suUser", "suPass", "suPass2"].forEach(id => {
-      document.getElementById(id).value = "";
-    });
-    showAuth("login");
-    document.getElementById("lgUser").value = username;
-    document.getElementById("lgPass").focus();
-    setAuthMsg(
-      "lgMsg",
-      `Akun berhasil dibuat${useServer ? " dan tersimpan di server" : " (mode lokal)"}. Username Anda: ${username}. Silakan login.`,
-      true
-    );
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Buat Akun";
-  }
-}
+    const loginFails = {};
+    function startSession(akun) {
+      studentData = { nama: akun.nama, nis: akun.nis, rombel: akun.rombel, username: akun.username, waktuMulai: formatDateTime(new Date()), mustChange: !!akun.mustChange };
+      localStorage.setItem(STORAGE_STUDENT, JSON.stringify(studentData));
+      showCatalogView();
+      if (studentData.mustChange) openPwModal(true);
+    }
+    async function handleLogin(e) {
+      e.preventDefault();
+      const msg = t => setAuthMsg("lgMsg", t, false);
+      const user = document.getElementById("lgUser").value.trim().toLowerCase();
+      const pw = document.getElementById("lgPass").value;
+      if (!user || !pw) return msg("Isi username dan password.");
+      const f = loginFails[user] || (loginFails[user] = { n: 0, until: 0 });
+      if (Date.now() < f.until) return msg(`Terlalu banyak percobaan. Coba lagi ${Math.ceil((f.until - Date.now()) / 1000)} detik.`);
+      const btn = document.getElementById("lgBtn");
+      btn.disabled = true; btn.textContent = "Memeriksa…";
+      try {
+        let akun = null, reason = "invalid";
+        const srv = await authPost({ action: "login", username: user, password: pw });
+        const accs = getAccounts();
+        if (srv && srv.ok && srv.akun) {
+          akun = srv.akun;
+          const salt = newSalt();
+          accs[akun.username] = { ...(accs[akun.username] || {}), nama: akun.nama, nis: akun.nis, rombel: akun.rombel, username: akun.username, salt, hash: hashPw(salt, pw), mustChange: !!akun.mustChange };
+          saveAccounts(accs);
+        } else if (srv && srv.error === "invalid") {
+          reason = "invalid";
+        } else {
+          const a = accs[user];
+          if (a && hashPw(a.salt, pw) === a.hash) akun = { nama: a.nama, nis: a.nis, rombel: a.rombel, username: a.username, mustChange: !!a.mustChange };
+          else if (getGasUrl() && !a) reason = "offline";
+        }
+        if (!akun) {
+          f.n += 1;
+          if (f.n >= 5) { f.until = Date.now() + 30000; f.n = 0; }
+          return msg(reason === "offline" ? "Server tidak dapat dihubungi dan akun tidak ditemukan di perangkat ini. Periksa koneksi internet." : "Username atau password salah.");
+        }
+        f.n = 0;
+        document.getElementById("lgPass").value = "";
+        setAuthMsg("lgMsg", "");
+        startSession(akun);
+      } finally { btn.disabled = false; btn.textContent = "Masuk ke Lab Maya →"; }
+    }
     // ---- Ganti password (siswa) ----
     let pwForced = false;
     function openPwModal(forced) {
