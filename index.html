@@ -2309,7 +2309,7 @@ function jsonResponse(payload) {
     const STORAGE_ACCOUNTS = "lab_maya_tjkt_accounts_v1";
     // Isi dengan URL Web App Apps Script (berakhiran /exec) agar akun dan nilai tersinkron otomatis di SEMUA perangkat.
     const DEFAULT_GAS_URL = "https://script.google.com/a/macros/smkwikrama.sch.id/s/AKfycbxHU-jj9cWNnzsKjsoTvrFhmgoV392eeG7tf5RtfyoQSq-v-v-ZOPstbTVBadYM_B7xcg/exec";
-    function getGasUrl() { return ((localStorage.getItem(STORAGE_GAS_URL) || DEFAULT_GAS_URL) || "https://script.google.com/a/macros/smkwikrama.sch.id/s/AKfycbxHU-jj9cWNnzsKjsoTvrFhmgoV392eeG7tf5RtfyoQSq-v-v-ZOPstbTVBadYM_B7xcg/exec").trim(); }
+    function getGasUrl() { return ((localStorage.getItem(STORAGE_GAS_URL) || DEFAULT_GAS_URL) || "").trim(); }
 
     // SHA-256 murni JavaScript (tanpa dependensi, berjalan di http maupun https)
     function sha256(ascii) {
