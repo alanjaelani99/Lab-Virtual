@@ -32,7 +32,7 @@ const HEADERS_RESET = ["nis", "epoch", "waktu"];
  * untuk aksi delete_all, delete_nis, reset_password, delete_account, dan ?akun=1.
  * Biarkan "" jika frontend HTML belum diubah agar tetap kompatibel.
  */
-const ADMIN_KEY = "BeloGixs81";
+const ADMIN_KEY = "BeloGixs81#";
 
 /**
  * Menu praktis di Google Sheets
