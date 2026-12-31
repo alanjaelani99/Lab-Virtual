@@ -1,15 +1,14 @@
 function doGet(e) {
   try {
     if (e && e.parameter && e.parameter.akun) {
-      return jsonResponse({ ok: true, akun: listAkun() });
+      return jsonResponse({ v: 1, ok: true, akun: listAkun() });
     }
     var sheet = getOrCreateSheet();
     var lastRow = sheet.getLastRow();
     if (lastRow <= 1) {
       return jsonResponse({ ok: true, records: [], resets: readResets() });
     }
-    var colCount = Math.min(Math.max(12, sheet.getLastColumn()), 13);
-    var rows = sheet.getRange(1, 1, lastRow, colCount).getValues();
+    var rows = sheet.getRange(1, 1, lastRow, 12).getValues();
     var headers = rows[0];
     var records = [];
     for (var i = 1; i < rows.length; i++) {
@@ -84,8 +83,7 @@ function doPost(e) {
       serial,
       String(data.waktuMulai || ""),
       (data.nilai === undefined || data.nilai === "") ? "" : Number(data.nilai),
-      (data.lulus === true || data.lulus === "true") ? "LULUS" : (data.lulus === false || data.lulus === "false") ? "MENGULANG" : "",
-      (data.epoch === undefined || data.epoch === "") ? Date.now() : Number(data.epoch)
+      (data.lulus === true || data.lulus === "true") ? "LULUS" : (data.lulus === false || data.lulus === "false") ? "MENGULANG" : ""
     ]);
 
     return jsonResponse({ ok: true, serial: serial });
@@ -101,7 +99,7 @@ function getOrCreateSheet() {
   if (!sh) {
     sh = ss.insertSheet(sheetName);
   }
-  var headers = ["timestamp", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "serial", "waktuMulai", "nilai", "status", "epoch"];
+  var headers = ["timestamp", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "serial", "waktuMulai", "nilai", "status"];
   if (sh.getLastRow() === 0) {
     sh.appendRow(headers);
   } else {
@@ -197,36 +195,36 @@ function handleAuth(d) {
     if (n > 1) {
       var nisList = sh.getRange(2, 1, n - 1, 1).getValues();
       for (var i = 0; i < nisList.length; i++) {
-        if (String(nisList[i][0]) === String(d.nis)) return jsonResponse({ ok: false, error: "nis_exists" });
+        if (String(nisList[i][0]) === String(d.nis)) return jsonResponse({ v: 1, ok: false, error: "nis_exists" });
       }
     }
-    if (row) return jsonResponse({ ok: false, error: "username_exists" });
+    if (row) return jsonResponse({ v: 1, ok: false, error: "username_exists" });
     var salt = Utilities.getUuid().replace(/-/g, "");
     sh.appendRow([String(d.nis), String(d.nama), String(d.rombel), user, salt, hashPw_(salt, String(d.password)), Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd-MM-yyyy HH:mm:ss"), ""]);
-    return jsonResponse({ ok: true });
+    return jsonResponse({ v: 1, ok: true });
   }
-  if (!row) return jsonResponse({ ok: false, error: "invalid" });
+  if (!row) return jsonResponse({ v: 1, ok: false, error: "invalid" });
   var r = sh.getRange(row, 1, 1, 8).getValues()[0];
   if (a === "login") {
-    if (hashPw_(String(r[4]), String(d.password)) !== String(r[5])) return jsonResponse({ ok: false, error: "invalid" });
-    return jsonResponse({ ok: true, akun: { nis: String(r[0]), nama: String(r[1]), rombel: String(r[2]), username: String(r[3]), mustChange: String(r[7]) === "YA" } });
+    if (hashPw_(String(r[4]), String(d.password)) !== String(r[5])) return jsonResponse({ v: 1, ok: false, error: "invalid" });
+    return jsonResponse({ v: 1, ok: true, akun: { nis: String(r[0]), nama: String(r[1]), rombel: String(r[2]), username: String(r[3]), mustChange: String(r[7]) === "YA" } });
   }
   if (a === "change_password") {
-    if (hashPw_(String(r[4]), String(d.oldPassword)) !== String(r[5])) return jsonResponse({ ok: false, error: "invalid" });
+    if (hashPw_(String(r[4]), String(d.oldPassword)) !== String(r[5])) return jsonResponse({ v: 1, ok: false, error: "invalid" });
     var s2 = Utilities.getUuid().replace(/-/g, "");
     sh.getRange(row, 5, 1, 4).setValues([[s2, hashPw_(s2, String(d.newPassword)), r[6], ""]]);
-    return jsonResponse({ ok: true });
+    return jsonResponse({ v: 1, ok: true });
   }
   if (a === "reset_password") {
     var s3 = Utilities.getUuid().replace(/-/g, "");
     sh.getRange(row, 5, 1, 4).setValues([[s3, hashPw_(s3, String(d.newPassword)), r[6], "YA"]]);
-    return jsonResponse({ ok: true });
+    return jsonResponse({ v: 1, ok: true });
   }
   if (a === "delete_account") {
     sh.deleteRow(row);
-    return jsonResponse({ ok: true });
+    return jsonResponse({ v: 1, ok: true });
   }
-  return jsonResponse({ ok: false, error: "unknown" });
+  return jsonResponse({ v: 1, ok: false, error: "unknown" });
 }
 
 function jsonResponse(payload) {
