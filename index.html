@@ -966,7 +966,7 @@
     :root[data-theme="light"] .sp-pass { color: #047857; } :root[data-theme="light"] .sp-fail { color: #be123c; }
     :root[data-theme="light"] .fq-code { background: #0b1220; }
 
-    /* ===== Admin 3 tab, reset data, dan objek bergerak ===== */
+    /* ===== Admin 2 halaman, reset data, dan objek bergerak ===== */
     #fxCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
     .admin-tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
     .admin-tab { background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font: 700 13.5px 'Inter', sans-serif; padding: 10px 16px; cursor: pointer; }
@@ -1157,7 +1157,7 @@
       <div class="stats-row">
         <div class="stat-mini">
           <span>Materi Lulus (KKM 75)</span>
-          <strong id="statCompleted">0 / 42</strong>
+          <strong id="statCompleted">0 / 22</strong>
         </div>
         <div class="stat-mini">
           <span>Rata-rata Nilai Materi</span>
@@ -1372,7 +1372,9 @@
             <button class="btn btn-sm" onclick="fetchFromSheet()">Muat dari Sheet</button>
             <button class="btn btn-sm" onclick="syncLocalToSheet()">Sync Lokal → Sheet</button>
             <button class="btn btn-sm" onclick="exportAdminCSV()">Export CSV</button>
+            <button class="btn btn-sm" onclick="tesKoneksiServer()">🔌 Tes Koneksi Server</button>
           </div>
+          <div id="gasTestBox" class="admin-card hidden" style="max-width:none; margin-top:10px; font-size:12.5px;"></div>
 
           <details style="margin-top:12px;">
             <summary style="cursor:pointer; font-size:12px; color:var(--cyan); font-weight:600;">
@@ -1412,8 +1414,8 @@
                 <th>Durasi</th>
                 <th>Nilai</th>
                 <th>Status</th>
-                <th>Sync</th>
                 <th>Aksi</th>
+                <th>Sync</th>
               </tr>
             </thead>
             <tbody id="adminTableBody"></tbody>
@@ -1472,20 +1474,18 @@
     const STORAGE_STUDENT = "lab_maya_tjkt_student_v3";
     const STORAGE_RESULTS = "lab_maya_tjkt_results_v3";
     const STORAGE_GAS_URL = "lab_maya_tjkt_gas_url_v3";
-    const STORAGE_THEME = "lab_maya_tjkt_theme";
 
     const GAS_TEMPLATE = `function doGet(e) {
   try {
     if (e && e.parameter && e.parameter.akun) {
-      return jsonResponse({ ok: true, akun: listAkun() });
+      return jsonResponse({ v: 1, ok: true, akun: listAkun() });
     }
     var sheet = getOrCreateSheet();
     var lastRow = sheet.getLastRow();
     if (lastRow <= 1) {
       return jsonResponse({ ok: true, records: [], resets: readResets() });
     }
-    var colCount = Math.min(Math.max(12, sheet.getLastColumn()), 13);
-    var rows = sheet.getRange(1, 1, lastRow, colCount).getValues();
+    var rows = sheet.getRange(1, 1, lastRow, 12).getValues();
     var headers = rows[0];
     var records = [];
     for (var i = 1; i < rows.length; i++) {
@@ -1560,8 +1560,7 @@ function doPost(e) {
       serial,
       String(data.waktuMulai || ""),
       (data.nilai === undefined || data.nilai === "") ? "" : Number(data.nilai),
-      (data.lulus === true || data.lulus === "true") ? "LULUS" : (data.lulus === false || data.lulus === "false") ? "MENGULANG" : "",
-      (data.epoch === undefined || data.epoch === "") ? Date.now() : Number(data.epoch)
+      (data.lulus === true || data.lulus === "true") ? "LULUS" : (data.lulus === false || data.lulus === "false") ? "MENGULANG" : ""
     ]);
 
     return jsonResponse({ ok: true, serial: serial });
@@ -1577,7 +1576,7 @@ function getOrCreateSheet() {
   if (!sh) {
     sh = ss.insertSheet(sheetName);
   }
-  var headers = ["timestamp", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "serial", "waktuMulai", "nilai", "status", "epoch"];
+  var headers = ["timestamp", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "serial", "waktuMulai", "nilai", "status"];
   if (sh.getLastRow() === 0) {
     sh.appendRow(headers);
   } else {
@@ -1673,36 +1672,36 @@ function handleAuth(d) {
     if (n > 1) {
       var nisList = sh.getRange(2, 1, n - 1, 1).getValues();
       for (var i = 0; i < nisList.length; i++) {
-        if (String(nisList[i][0]) === String(d.nis)) return jsonResponse({ ok: false, error: "nis_exists" });
+        if (String(nisList[i][0]) === String(d.nis)) return jsonResponse({ v: 1, ok: false, error: "nis_exists" });
       }
     }
-    if (row) return jsonResponse({ ok: false, error: "username_exists" });
+    if (row) return jsonResponse({ v: 1, ok: false, error: "username_exists" });
     var salt = Utilities.getUuid().replace(/-/g, "");
     sh.appendRow([String(d.nis), String(d.nama), String(d.rombel), user, salt, hashPw_(salt, String(d.password)), Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd-MM-yyyy HH:mm:ss"), ""]);
-    return jsonResponse({ ok: true });
+    return jsonResponse({ v: 1, ok: true });
   }
-  if (!row) return jsonResponse({ ok: false, error: "invalid" });
+  if (!row) return jsonResponse({ v: 1, ok: false, error: "invalid" });
   var r = sh.getRange(row, 1, 1, 8).getValues()[0];
   if (a === "login") {
-    if (hashPw_(String(r[4]), String(d.password)) !== String(r[5])) return jsonResponse({ ok: false, error: "invalid" });
-    return jsonResponse({ ok: true, akun: { nis: String(r[0]), nama: String(r[1]), rombel: String(r[2]), username: String(r[3]), mustChange: String(r[7]) === "YA" } });
+    if (hashPw_(String(r[4]), String(d.password)) !== String(r[5])) return jsonResponse({ v: 1, ok: false, error: "invalid" });
+    return jsonResponse({ v: 1, ok: true, akun: { nis: String(r[0]), nama: String(r[1]), rombel: String(r[2]), username: String(r[3]), mustChange: String(r[7]) === "YA" } });
   }
   if (a === "change_password") {
-    if (hashPw_(String(r[4]), String(d.oldPassword)) !== String(r[5])) return jsonResponse({ ok: false, error: "invalid" });
+    if (hashPw_(String(r[4]), String(d.oldPassword)) !== String(r[5])) return jsonResponse({ v: 1, ok: false, error: "invalid" });
     var s2 = Utilities.getUuid().replace(/-/g, "");
     sh.getRange(row, 5, 1, 4).setValues([[s2, hashPw_(s2, String(d.newPassword)), r[6], ""]]);
-    return jsonResponse({ ok: true });
+    return jsonResponse({ v: 1, ok: true });
   }
   if (a === "reset_password") {
     var s3 = Utilities.getUuid().replace(/-/g, "");
     sh.getRange(row, 5, 1, 4).setValues([[s3, hashPw_(s3, String(d.newPassword)), r[6], "YA"]]);
-    return jsonResponse({ ok: true });
+    return jsonResponse({ v: 1, ok: true });
   }
   if (a === "delete_account") {
     sh.deleteRow(row);
-    return jsonResponse({ ok: true });
+    return jsonResponse({ v: 1, ok: true });
   }
-  return jsonResponse({ ok: false, error: "unknown" });
+  return jsonResponse({ v: 1, ok: false, error: "unknown" });
 }
 
 function jsonResponse(payload) {
@@ -1940,7 +1939,7 @@ function jsonResponse(payload) {
         desc: "Pengujian terpadu 5 tahap pada router MikroTik RouterOS: IP LAN, DHCP client WAN, NAT masquerade, DNS, dan uji ping internet.",
         steps: [
           { cmd: "/ip address add address=192.168.10.1/24 interface=ether2", hint: "Tahap 1: beri IP 192.168.10.1/24 pada interface LAN ether2." },
-          { cmd: "/ip dhcp-client add interface=ether1 disabled=no", hint: "Tahap 2: aktifkan DHCP client pada ether1 (sisi ISP/WAN)." },
+          { cmd: "/ip dhcp-client add interface=ether1 disable=no", hint: "Tahap 2: aktifkan DHCP client pada ether1 (sisi ISP/WAN)." },
           { cmd: "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade", hint: "Tahap 3: buat NAT masquerade agar jaringan LAN dapat keluar ke internet." },
           { cmd: "/ip dns set servers=8.8.8.8 allow-remote-requests=yes", hint: "Tahap 4: atur DNS server 8.8.8.8 dan izinkan permintaan DNS dari client." },
           { cmd: "/ping google.com count=4", hint: "Tahap 5 (pengujian): uji koneksi internet dan DNS dengan ping google.com." }
@@ -1961,7 +1960,7 @@ function jsonResponse(payload) {
         id: "mkt-03", os: "mikrotik", num: "03", title: "DHCP Client dan Koneksi WAN",
         desc: "Menghubungkan router ke ISP lewat DHCP client pada ether1, memeriksa status, tabel routing, dan uji ping internet.",
         steps: [
-          { cmd: "/ip dhcp-client add interface=ether1 disabled=no", hint: "Aktifkan DHCP client pada ether1 (sisi ISP)." },
+          { cmd: "/ip dhcp-client add interface=ether1 disable=no", hint: "Aktifkan DHCP client pada ether1 (sisi ISP)." },
           { cmd: "/ip dhcp-client print", hint: "Periksa status DHCP client (harus bound)." },
           { cmd: "/ip route print", hint: "Tampilkan tabel routing untuk melihat default route dari ISP." },
           { cmd: "/ping 8.8.8.8 count=4", hint: "Uji konektivitas internet dengan ping 8.8.8.8 sebanyak 4 kali." }
@@ -2311,8 +2310,26 @@ function jsonResponse(payload) {
     // ================= AKUN SISWA: daftar, login, ganti dan reset password =================
     const STORAGE_ACCOUNTS = "lab_maya_tjkt_accounts_v1";
     // Isi dengan URL Web App Apps Script (berakhiran /exec) agar akun dan nilai tersinkron otomatis di SEMUA perangkat.
-    const DEFAULT_GAS_URL = "https://script.google.com/a/macros/smkwikrama.sch.id/s/AKfycbxHU-jj9cWNnzsKjsoTvrFhmgoV392eeG7tf5RtfyoQSq-v-v-ZOPstbTVBadYM_B7xcg/exec";
-    function getGasUrl() { return ((localStorage.getItem(STORAGE_GAS_URL) || DEFAULT_GAS_URL) || "").trim(); }
+    const DEFAULT_GAS_URL = "ISI_URL_DI_SINI";
+    function getGasUrl() {
+      const u = ((localStorage.getItem(STORAGE_GAS_URL) || DEFAULT_GAS_URL) || "").trim();
+      return /^https:\/\/script\.google\.com\//.test(u) ? u : "";
+    }
+    // Status server Apps Script: none (URL belum diisi), offline (tidak terjangkau), old (Code.gs lama), ready (Code.gs terbaru aktif)
+    let srvCache = { t: 0, v: "", url: "" };
+    async function serverStatus(force) {
+      const url = getGasUrl();
+      if (!url) return "none";
+      if (!force && srvCache.url === url && Date.now() - srvCache.t < 30000) return srvCache.v;
+      let v = "offline";
+      try {
+        const r = await fetch(url + (url.includes("?") ? "&" : "?") + "akun=1");
+        const d = await r.json();
+        v = d && d.ok && d.v === 1 ? "ready" : "old";
+      } catch (err) { v = "offline"; }
+      srvCache = { t: Date.now(), v, url };
+      return v;
+    }
 
     // SHA-256 murni JavaScript (tanpa dependensi, berjalan di http maupun https)
     function sha256(ascii) {
@@ -2400,12 +2417,12 @@ function jsonResponse(payload) {
     // Panggilan ke Apps Script (dibaca balasannya). null = server tidak tersedia atau tidak dapat dihubungi.
     async function authPost(payload) {
       const url = getGasUrl();
-      if (!url) return null;
+      if (!url || (await serverStatus()) !== "ready") return null;
       try {
         const res = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
         const d = await res.json();
         return d && typeof d === "object" ? d : null;
-      } catch (err) { return null; }
+      } catch (err) { srvCache.t = 0; return null; }
     }
 
     function showAuth(which) {
@@ -2444,13 +2461,14 @@ function jsonResponse(payload) {
         const sameNis = Object.values(accs).find(a => a.nis === nis);
         if (sameNis) return msg(`NIS ${nis} sudah terdaftar dengan username ${sameNis.username}. Silakan login, atau minta admin mereset password.`);
         const letters = "bcdefghijk";
+        const st0 = await serverStatus();
         let username = "", usedServer = false, ok = false;
         for (let k = 0; k <= 10 && !ok; k++) {
           const cand = k === 0 ? base : base + letters[k - 1];
           if (accs[cand]) continue;
           const srv = await authPost({ action: "register", nama, nis, rombel, username: cand, password: pw });
           if (srv === null) { username = cand; ok = true; break; }
-          if (srv.ok) { username = cand; usedServer = true; ok = true; break; }
+          if (srv.ok && srv.v === 1) { username = cand; usedServer = true; ok = true; break; }
           if (srv.error === "nis_exists") return msg(`NIS ${nis} sudah terdaftar. Silakan login, atau minta admin mereset password.`);
           if (srv.error !== "username_exists") return msg("Server menolak pendaftaran: " + (srv.error || "kesalahan tidak diketahui") + ".");
         }
@@ -2462,8 +2480,12 @@ function jsonResponse(payload) {
         showAuth("login");
         document.getElementById("lgUser").value = username;
         document.getElementById("lgPass").focus();
-        const warn = getGasUrl() && !usedServer ? " (Spreadsheet tidak dapat dihubungi, akun tersimpan di perangkat ini saja.)" : "";
-        setAuthMsg("lgMsg", `Akun berhasil dibuat. Username Anda: ${username}.${username !== base ? " (username dasar sudah dipakai, otomatis ditambah huruf)" : ""} Silakan login.${warn}`, true);
+        const warns = {
+          offline: "PERHATIAN: Spreadsheet tidak dapat dihubungi dari perangkat ini, sehingga akun BELUM masuk rekap server dan hanya ada di perangkat ini. Periksa koneksi internet; admin perlu memeriksa URL dan akses penerapan Apps Script (Panel Admin → Tes Koneksi Server).",
+          old: "PERHATIAN: Server Apps Script belum diperbarui (Code.gs lama masih aktif), sehingga akun BELUM masuk rekap server dan hanya ada di perangkat ini. Admin perlu men-deploy Code.gs terbaru sebagai Versi baru."
+        };
+        const warn = !usedServer && (warns[st0] || (getGasUrl() ? warns.offline : "")) ? " " + (warns[st0] || warns.offline) : "";
+        setAuthMsg("lgMsg", `Akun berhasil dibuat. Username Anda: ${username}.${username !== base ? " (username dasar sudah dipakai, otomatis ditambah huruf)" : ""} Silakan login.${warn}`, !warn);
       } finally { btn.disabled = false; btn.textContent = "Buat Akun"; }
     }
 
@@ -2563,6 +2585,7 @@ function jsonResponse(payload) {
     async function renderAkunAdmin() {
       const tb = document.getElementById("akunTableBody");
       tb.innerHTML = `<tr><td colspan="7" class="m" style="padding:14px;">Memuat daftar akun…</td></tr>`;
+      await serverStatus(true);
       const map = {};
       Object.values(getAccounts()).forEach(a => { map[a.username] = { ...a, lokal: true }; });
       const url = getGasUrl();
@@ -2571,7 +2594,7 @@ function jsonResponse(payload) {
         try {
           const res = await fetch(url + (url.includes("?") ? "&" : "?") + "akun=1");
           const d = await res.json();
-          if (d && d.ok && Array.isArray(d.akun)) {
+          if (d && d.ok && d.v === 1 && Array.isArray(d.akun)) {
             d.akun.forEach(a => { map[a.username] = { ...(map[a.username] || {}), nama: a.nama, nis: a.nis, rombel: a.rombel, username: a.username, dibuat: a.dibuat, mustChange: a.wajibGanti, server: true }; });
             info = "Terhubung ke Spreadsheet (sheet Akun_Siswa).";
           } else info = "Spreadsheet menolak permintaan. Pastikan Code.gs terbaru sudah di-deploy ulang.";
@@ -2585,6 +2608,7 @@ function jsonResponse(payload) {
     async function adminResetPw(i) {
       const a = akunView[i];
       if (!a) return;
+      await serverStatus(true);
       if (!confirm(`Reset password ${a.nama} (${a.username})? Password lama tidak berlaku lagi dan siswa wajib menggantinya saat login berikutnya.`)) return;
       const tmp = genTempPw();
       const srv = await authPost({ action: "reset_password", username: a.username, newPassword: tmp });
@@ -2601,6 +2625,7 @@ function jsonResponse(payload) {
     async function adminDeleteAkun(i) {
       const a = akunView[i];
       if (!a || !confirm(`Hapus akun ${a.nama} (${a.username})? Siswa harus membuat akun baru. Data nilai tidak ikut terhapus.`)) return;
+      await serverStatus(true);
       await authPost({ action: "delete_account", username: a.username });
       const accs = getAccounts();
       delete accs[a.username];
@@ -2765,7 +2790,7 @@ c||Cisco||Perintah do write memory dipakai di mode konfigurasi. Fungsi kata do?|
 m||NAT Masquerade MikroTik||Client LAN mendapat IP dari router tetapi tidak bisa internet, sedangkan router sendiri dapat ping 8.8.8.8. Aturan yang kurang?||NAT srcnat masquerade pada out-interface ether1||DHCP server pada ether1||Mematikan DNS cache||Mengganti hostname router
 m||DNS pada MikroTik||Dari client, ping 8.8.8.8 berhasil tetapi ping google.com gagal. Pengaturan MikroTik yang diperiksa?||/ip dns (servers dan allow-remote-requests=yes)||/ip address||/system identity||/ip pool
 m||NAT Masquerade MikroTik||Mengapa out-interface pada masquerade diarahkan ke ether1 (WAN), bukan ether2 (LAN)?||Paket keluar ke internet lewat ether1 sehingga alamat sumber LAN harus diterjemahkan di sana||ether2 selalu rusak||ether1 tidak memiliki IP||Agar DHCP tidak berjalan
-m||DHCP Client dan Koneksi WAN||ether1 tidak mendapat IP dari ISP. Perintah yang diperiksa atau ditambahkan?||/ip dhcp-client add interface=ether1 disabled=no||/ip address add address=192.168.10.1/24 interface=ether2||/ping google.com||/ip dns set servers=8.8.8.8
+m||DHCP Client dan Koneksi WAN||ether1 tidak mendapat IP dari ISP. Perintah yang diperiksa atau ditambahkan?||/ip dhcp-client add interface=ether1 disable=no||/ip address add address=192.168.10.1/24 interface=ether2||/ping google.com||/ip dns set servers=8.8.8.8
 m||DNS pada MikroTik||Router dapat ping IP internet tetapi ping google.com gagal dengan pesan dns name does not exist. Artinya?||Resolusi DNS router belum diatur||Interface LAN mati||Masquerade salah||Kabel WAN putus
 m||Pengujian Konfigurasi Dasar MikroTik||Pengujian terpadu 5 tahap selesai dan /ping google.com count=4 membalas 4 dari 4. Kesimpulan paling kuat?||Koneksi WAN dan resolusi DNS router berfungsi; NAT perlu diuji dari client LAN||Firewall sudah lengkap||DHCP server aktif untuk client||Hanya jaringan LAN yang hidup
 `;
@@ -3070,15 +3095,13 @@ m||DHCP Client dan Koneksi WAN||Uji koneksi internet dengan ping 8.8.8.8 sebanya
       if ((m = /^default-router (\S+)$/.exec(c))) { if (s.mode !== "dhcp") return err; s.drouter = m[1]; return ""; }
       if ((m = /^dns-server (\S+)$/.exec(c))) { if (s.mode !== "dhcp") return err; s.ddns = m[1]; return ""; }
       if ((m = /^ip address (\S+) (\S+)$/.exec(c))) { if (s.mode !== "if") return err; s.ip = m[1]; s.mask = m[2]; return ""; }
-      const fmtIf = x => String(x || "GigabitEthernet0/0").replace(/^gigabitethernet/, "GigabitEthernet").replace(/^fastethernet/, "FastEthernet").replace(/^serial/, "Serial").replace(/^vlan\s*/, "Vlan");
-      const maskToCidr = mk => { const n = fIpn(mk); return n == null ? "" : "/" + (n >>> 0).toString(2).replace(/0/g, "").length; };
-      if (c === "no shutdown") { if (s.mode !== "if") return err; s.up = 1; return `%LINK-5-CHANGED: Interface ${fmtIf(s.iface)}, changed state to up`; }
+      if (c === "no shutdown") { if (s.mode !== "if") return err; s.up = 1; return "%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up"; }
       if ((m = /^ip route (\S+) (\S+) (\S+)$/.exec(c))) { if (s.mode !== "config") return err; (s.routes = s.routes || []).push([m[1], m[2], m[3]].join(" ")); return ""; }
       if (c === "exit") { s.mode = ({ if: "config", vlan: "config", dhcp: "config", config: "priv", priv: "user" })[s.mode] || "user"; return ""; }
       if (c === "end") { if (s.mode !== "user") s.mode = "priv"; return ""; }
       if (c === "write memory") { if (s.mode === "user") return err; s.saved = 1; return "Building configuration...\n[OK]"; }
-      if (c === "show ip interface brief") { if (s.mode === "user") return err; const ifName = fmtIf(s.iface); return `Interface          IP-Address     OK? Method Status                Protocol\n${ifName.padEnd(18)} ${(s.ip || "unassigned").padEnd(14)} YES manual ${s.up ? "up                    up" : "administratively down down"}`; }
-      if (c === "show ip route") { if (s.mode === "user") return err; s.viewed = 1; const ifName = fmtIf(s.iface); return "Codes: C - connected, S - static\n" + (s.ip ? `C    ${s.ip} is directly connected, ${ifName}\n` : "") + (s.routes || []).map(r => { const p = r.split(" "); const isDef = p[0] === "0.0.0.0" && p[1] === "0.0.0.0"; return `${isDef ? "S*" : "S "}   ${p[0]}${maskToCidr(p[1])} [1/0] via ${p[2]}`; }).join("\n"); }
+      if (c === "show ip interface brief") { if (s.mode === "user") return err; return `Interface          IP-Address     OK? Method Status                Protocol\nGigabitEthernet0/0 ${s.ip || "unassigned"} YES manual ${s.up ? "up                    up" : "administratively down down"}`; }
+      if (c === "show ip route") { if (s.mode === "user") return err; s.viewed = 1; return "Codes: C - connected, S - static\n" + (s.ip ? `C    ${s.ip} is directly connected, GigabitEthernet0/0\n` : "") + (s.routes || []).map(r => `S    ${r.split(" ")[0]}/24 [1/0] via ${r.split(" ")[2]}`).join("\n"); }
       return null;
     }
     const ciscoPrompt = s => { const h = (s.host || "router").toUpperCase().replace(/^ROUTER$/, "Router").replace(/^SWITCH$/, "Switch"); return h + ({ user: ">", priv: "#", config: "(config)#", if: "(config-if)#", vlan: "(config-vlan)#", dhcp: "(dhcp-config)#" })[s.mode]; };
@@ -3105,14 +3128,14 @@ m||DHCP Client dan Koneksi WAN||Uji koneksi internet dengan ping 8.8.8.8 sebanya
         (s, c) => {
           let m;
           if ((m = /^ip address add (.*)$/.exec(c))) { const k = fKv(m[1]); s.addr = k.address || ""; s.ifc = k.interface || ""; return ""; }
-          if ((m = /^ip dhcp-client add (.*)$/.exec(c))) { const k = fKv(m[1]); const dis = k.disabled !== undefined ? k.disabled : k.disable; s.dc = k.interface || ""; s.dcOn = dis !== "yes" ? 1 : 0; return ""; }
+          if ((m = /^ip dhcp-client add (.*)$/.exec(c))) { const k = fKv(m[1]); s.dc = k.interface || ""; s.dcOn = k.disable !== "yes" ? 1 : 0; return ""; }
           if ((m = /^ip firewall nat add (.*)$/.exec(c))) { s.nat = fKv(m[1]); return ""; }
           if (/^ip address print$/.test(c)) return `# ADDRESS  NETWORK  INTERFACE\n0 ${s.addr || "-"}  ${s.ifc || "-"}`;
           if (/^ip firewall nat print$/.test(c)) return s.nat ? `0 chain=${s.nat.chain} action=${s.nat.action} out-interface=${s.nat["out-interface"]}` : "(kosong)";
           return null;
         },
         [["IP LAN pada ether2", s => s.addr === `192.168.${X}.1/24` && s.ifc === "ether2"], ["DHCP client aktif pada ether1", s => s.dc === "ether1" && s.dcOn], ["NAT masquerade pada ether1", s => s.nat && s.nat.chain === "srcnat" && s.nat.action === "masquerade" && s.nat["out-interface"] === "ether1"]],
-        [`/ip address add address=192.168.${X}.1/24 interface=ether2`, "/ip dhcp-client add interface=ether1 disabled=no", "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade"], "[admin@MikroTik] >");
+        [`/ip address add address=192.168.${X}.1/24 interface=ether2`, "/ip dhcp-client add interface=ether1 disable=no", "/ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade"], "[admin@MikroTik] >");
     });
     fbAdd("sim", "m", () => mkSim("mikrotik", "DNS pada MikroTik", "Router MikroTik online (WAN sudah ber-IP) tetapi /ping google.com gagal. Atur DNS server 8.8.8.8 dengan allow-remote-requests=yes, uji /ping 8.8.8.8, lalu uji /ping google.com sampai berhasil.",
       () => ({ dns: "", allow: 0, p8: 0, pg: 0 }),
@@ -3235,7 +3258,7 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
         if (/^ip firewall filter print$/.test(c)) { s.viewed = 1; return s.rules.map((r, i) => `${i} chain=${r.chain} action=${r.action}`).join("\n") || "(kosong)"; }
         return null;
       },
-      [["Aturan accept established,related", s => s.rules.some(r => r.chain === "input" && r["connection-state"] === "established,related" && r.action === "accept")], ["Aturan drop dari ether1", s => s.rules.some(r => r.chain === "input" && r["in-interface"] === "ether1" && r.action === "drop")], ["Urutan: accept sebelum drop", s => { const a = s.rules.findIndex(r => r.chain === "input" && r["connection-state"] === "established,related" && r.action === "accept"), d = s.rules.findIndex(r => r.chain === "input" && r["in-interface"] === "ether1" && r.action === "drop"); return a >= 0 && d >= 0 && a < d; }], ["Aturan diperiksa dengan print", s => s.viewed]],
+      [["Aturan accept established,related", s => s.rules.some(r => r.chain === "input" && r["connection-state"] === "established,related" && r.action === "accept")], ["Aturan drop dari ether1", s => s.rules.some(r => r.chain === "input" && r["in-interface"] === "ether1" && r.action === "drop")], ["Urutan: accept sebelum drop", s => { const a = s.rules.findIndex(r => r["connection-state"] === "established,related" && r.action === "accept"), d = s.rules.findIndex(r => r["in-interface"] === "ether1" && r.action === "drop"); return a >= 0 && d >= 0 && a < d; }], ["Aturan diperiksa dengan print", s => s.viewed]],
       ["/ip firewall filter add chain=input connection-state=established,related action=accept", "/ip firewall filter add chain=input in-interface=ether1 action=drop", "/ip firewall filter print"], "[admin@MikroTik] >"));
 
     // ---------- Penyusun ujian ----------
@@ -3598,14 +3621,14 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
       s = s.replace(/^sudo\s+/, "");
       s = s.replace(/^apt-get\b/, "apt");
       s = s.replace(/^ip\s+a\b/, "ip addr");
-      s = s.replace(/^ip\s+route$/, "ip route show");
+      s = s.replace(/^ip\s+route\b/, "ip route show");
       s = s.replace(/^service\s+([a-z0-9_-]+)\s+restart$/, "systemctl restart $1");
       s = s.replace(/^service\s+([a-z0-9_-]+)\s+start$/, "start-service $1");
       s = s.replace(/^service\s+([a-z0-9_-]+)\s+status$/, "systemctl status $1");
       s = s.replace(/['"]/g, "");
       const gid = (MODULES.find(m => m.id === currentModuleId) || {}).os;
       if (gid === "cisco") s = ciscoNorm(s);
-      if (gid === "mikrotik") s = s.replace(/^\//, "").replace(/\bdisable=/g, "disabled=");
+      if (gid === "mikrotik") s = s.replace(/^\//, "");
       return s;
     }
 
@@ -3639,12 +3662,12 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
 
       // Cisco & MikroTik: angka/alamat/interface harus persis; urutan parameter MikroTik boleh berbeda
       const gid = (MODULES.find(m => m.id === currentModuleId) || {}).os;
-      const numSig = (x, sort) => { const a = x.match(/\d+(?:\.\d+)*/g) || []; if (sort) a.sort(); return a.join("|"); };
-      if (numSig(normIn, gid === "mikrotik") !== numSig(normEx, gid === "mikrotik")) {
-        return { match: false };
-      }
-      if (gid === "mikrotik" && normIn.split(" ").sort().join(" ") === normEx.split(" ").sort().join(" ")) {
-        return { match: true, type: "fuzzy", label: "Diterima (urutan parameter berbeda tetapi isinya sama)." };
+      if (gid === "cisco" || gid === "mikrotik") {
+        const sig = x => { const a = x.match(/\d+(?:\.\d+)*/g) || []; if (gid === "mikrotik") a.sort(); return a.join("|"); };
+        if (sig(normIn) !== sig(normEx)) return { match: false };
+        if (gid === "mikrotik" && normIn.split(" ").sort().join(" ") === normEx.split(" ").sort().join(" ")) {
+          return { match: true, type: "fuzzy", label: "Diterima (urutan parameter berbeda tetapi isinya sama)." };
+        }
       }
 
       const noFlagIn = normIn.replace(/\s+-y\b/g, "").trim();
@@ -3654,7 +3677,11 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
       }
 
       const sim = similarity(noFlagIn, noFlagEx);
-      if (sim >= 0.80) {
+      const tokIn = noFlagIn.split(" ");
+      const tokEx = noFlagEx.split(" ");
+      const sameHead = tokIn[0] === tokEx[0] && tokIn.length >= 2 && tokEx.length >= 2 && tokIn[1] === tokEx[1];
+
+      if (sim >= 0.72 || sameHead) {
         return {
           match: true,
           type: "fuzzy",
@@ -3910,25 +3937,20 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
 
     async function sendRecordToSheet(record) {
       const gasUrl = getGasUrl();
-      if (!gasUrl) return false;
+      if (!gasUrl) return;
       try {
-        const res = await fetch(gasUrl, {
+        await fetch(gasUrl, {
           method: "POST",
+          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(record)
         });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        let data = null;
-        try { data = await res.json(); } catch {}
-        if (!data || !data.ok) throw new Error((data && data.error) || "Respon server tidak valid");
         const list = getResults().map(r => r.serial === record.serial ? { ...r, synced: true } : r);
         saveResults(list);
         if (studentData) updateStatsSummary();
         showToast("Rekap nilai terkirim ke Google Spreadsheet.");
-        return true;
       } catch {
         showToast("Tersimpan lokal (gagal kirim ke Sheet, bisa di-sync di menu Admin).");
-        return false;
       }
     }
 
@@ -4082,11 +4104,8 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
 
       doc.setTextColor(255, 255, 255);
       doc.setFont("helvetica", "bold");
-      const nameText = String(activeCertRecord.nama).toUpperCase();
-      let nameFs = 24;
-      doc.setFontSize(nameFs);
-      while (doc.getTextWidth && doc.getTextWidth(nameText) > 250 && nameFs > 12) { nameFs -= 0.5; doc.setFontSize(nameFs); }
-      doc.text(nameText, 148.5, 79, { align: "center" });
+      doc.setFontSize(24);
+      doc.text(String(activeCertRecord.nama).toUpperCase(), 148.5, 79, { align: "center" });
 
       doc.setTextColor(56, 189, 248);
       doc.setFont("courier", "bold");
@@ -4104,11 +4123,8 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
       doc.text(fin ? "DINYATAKAN LULUS FINAL TEST" : "JUDUL MATERI PRAKTIKUM", 148.5, 109, { align: "center" });
 
       doc.setTextColor(248, 250, 252);
-      const modText = fin ? "FINAL TEST - Seluruh Materi IT NSA" : String(activeCertRecord.materi);
-      let modFs = 16;
-      doc.setFontSize(modFs);
-      while (doc.getTextWidth && doc.getTextWidth(modText) > 180 && modFs > 9) { modFs -= 0.5; doc.setFontSize(modFs); }
-      doc.text(modText, 148.5, 120, { align: "center" });
+      doc.setFontSize(16);
+      doc.text(fin ? "FINAL TEST - Seluruh Materi IT NSA" : String(activeCertRecord.materi), 148.5, 120, { align: "center" });
 
       if (ok) doc.setFillColor(16, 185, 129); else doc.setFillColor(244, 63, 94);
       doc.roundedRect(111.5, 137, 74, 22, 4, 4, "F");
@@ -4171,14 +4187,13 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
           return "h:" + Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
         }
       } catch (err) {}
-      return "h:" + sha256(unescape(encodeURIComponent("labmaya-tjkt|" + p)));
+      return "p:" + p;
     }
 
     async function checkPin(p) {
       if (!p) return false;
       const stored = localStorage.getItem(STORAGE_ADMIN_PIN);
       if (!stored) return p === String(ADMIN_PIN);
-      if (stored.startsWith("p:")) return ("p:" + p) === stored;
       return (await hashPin(p)) === stored;
     }
 
@@ -4246,10 +4261,8 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
       const gasUrl = getGasUrl();
       if (!gasUrl) return false;
       try {
-        const res = await fetch(gasUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
-        if (!res.ok) return false;
-        const data = await res.json();
-        return !!(data && data.ok);
+        await fetch(gasUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+        return true;
       } catch (err) { return false; }
     }
 
@@ -4275,21 +4288,12 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
       showToast(sent ? "Semua data direset (lokal + Spreadsheet)." : "Semua data direset di perangkat ini.");
     }
 
-    function parseTimestampEpoch(ts) {
-      if (!ts) return 0;
-      const m = /^(\d{2})-(\d{2})-(\d{4})[ T](\d{2}):(\d{2}):(\d{2})/.exec(String(ts).trim());
-      if (m) return new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]).getTime();
-      const d = Date.parse(String(ts));
-      return isNaN(d) ? 0 : d;
-    }
-
     function applyRemoteResets(resets) {
       if (!studentData || !Array.isArray(resets) || !resets.length) return false;
       let changed = false;
       const keep = getResults().filter(r => {
         if (String(r.nis) !== String(studentData.nis)) return true;
-        const ep = Number(r.epoch) || parseTimestampEpoch(r.timestamp);
-        if (!ep) return true;
+        const ep = Number(r.epoch) || 0;
         const hit = resets.some(x => (x.nis === "*" || String(x.nis) === String(r.nis)) && Number(x.epoch) > ep);
         if (hit) changed = true;
         return !hit;
@@ -4310,6 +4314,41 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
           showToast("Data nilai Anda direset oleh admin. Silakan mulai ulang dari materi pertama.");
         }
       } catch (err) {}
+    }
+
+    async function tesKoneksiServer() {
+      const box = document.getElementById("gasTestBox");
+      const url = document.getElementById("gasUrlInput").value.trim() || getGasUrl();
+      box.classList.remove("hidden");
+      if (!url) { box.innerHTML = `<b style="color:#fb7185;">✖ URL belum diisi.</b> Isi kolom URL di atas (atau DEFAULT_GAS_URL di kode), lalu klik Tes Koneksi Server.`; return; }
+      box.textContent = "Menguji koneksi…";
+      const rows = [];
+      const add = (ok, t, hint) => rows.push(`<div style="margin:6px 0;"><span style="color:${ok ? "#34d399" : "#fb7185"};">${ok ? "✔" : "✖"}</span> <b>${t}</b>${hint ? `<br><span style="color:var(--muted);">${hint}</span>` : ""}</div>`);
+      add(/^https:\/\/script\.google\.com\/.+\/exec$/.test(url), "Format URL", "Harus diawali https://script.google.com dan berakhiran /exec (bukan /dev), tanpa spasi.");
+      const sep = url.includes("?") ? "&" : "?";
+      let base = null;
+      try {
+        const txt = await (await fetch(url)).text();
+        try { base = JSON.parse(txt); } catch (e) { base = null; }
+        add(!!(base && base.ok), "Server dapat dihubungi dan membalas data", base && base.ok ? "" : "Server membalas bukan data yang diharapkan. Biasanya akses penerapan dibatasi (diminta login Google) atau URL salah. Atur Deploy → Kelola penerapan → Siapa yang memiliki akses = Siapa saja.");
+      } catch (err) {
+        add(false, "Server TIDAK dapat dihubungi dari browser ini", "Penyebab umum: akses penerapan bukan 'Siapa saja' (mis. hanya akun sekolah), URL salah, atau tidak ada internet. Uji: buka URL di jendela penyamaran atau HP tanpa login Google; harus tampil teks JSON, bukan halaman login.");
+      }
+      if (base && base.ok) {
+        add(Array.isArray(base.resets), "Code.gs: fitur reset data siswa", Array.isArray(base.resets) ? "" : "Code.gs lama masih aktif.");
+        let d2 = null;
+        try { d2 = await (await fetch(url + sep + "akun=1")).json(); } catch (e) { d2 = null; }
+        const okv = !!(d2 && d2.ok && d2.v === 1);
+        add(okv, "Code.gs: fitur akun siswa (sheet Akun_Siswa)", okv ? `${(d2.akun || []).length} akun terdaftar di Spreadsheet.` : "Code.gs lama masih aktif. Salin Code.gs terbaru, lalu Terapkan → Kelola penerapan → ✏ → Versi: Versi baru → Terapkan.");
+        if (okv) {
+          try {
+            const d3 = await (await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "login", username: "__tes_koneksi__", password: "x" }) })).json();
+            add(!!(d3 && d3.v === 1 && d3.error === "invalid"), "Pengiriman data (POST) dari browser", d3 && d3.v === 1 ? "" : "Balasan POST tidak sesuai.");
+          } catch (e) { add(false, "Pengiriman data (POST) dari browser", "Gagal membaca balasan. Pastikan akses penerapan = Siapa saja."); }
+        }
+      }
+      srvCache = { t: 0, v: "", url: "" };
+      box.innerHTML = rows.join("") + `<div style="margin-top:8px;">${rows.every(r => r.includes("#34d399")) ? "<b style=\"color:#34d399;\">Semua pemeriksaan lulus. Akun dan nilai akan masuk ke Spreadsheet.</b>" : "<b style=\"color:#fbbf24;\">Perbaiki butir bertanda ✖ lalu tes lagi.</b>"}</div>`;
     }
 
     function saveGasUrl() {
@@ -4368,7 +4407,7 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
       const gradeFilter = document.getElementById("adminFilterGrade").value;
       const tbody = document.getElementById("adminTableBody");
       const rows = getResults().filter(r => {
-        const matchGrade = gradeFilter === "ALL" || gradeLetterOf(r) === gradeFilter;
+        const matchGrade = gradeFilter === "ALL" || r.predikat === gradeFilter;
         const matchQ = !q ||
           String(r.nama || "").toLowerCase().includes(q) ||
           String(r.nis || "").toLowerCase().includes(q) ||
@@ -4385,19 +4424,18 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
 
       rows.slice().reverse().forEach(r => {
         const tr = document.createElement("tr");
-        const safeNis = String(r.nis || "").replace(/[^A-Za-z0-9_.-]/g, "");
         tr.innerHTML = `
-          <td class="mono">${escHtml(r.timestamp || "-")}</td>
-          <td><strong>${escHtml(r.nama || "-")}</strong></td>
-          <td class="mono">${escHtml(r.nis || "-")}</td>
-          <td>${escHtml(r.rombel || "-")}</td>
-          <td>${escHtml(r.os || "-")}</td>
-          <td>${escHtml(r.materi || "-")}</td>
-          <td class="mono">${escHtml(r.durasi || "-")}</td>
+          <td class="mono">${r.timestamp || "-"}</td>
+          <td><strong>${r.nama || "-"}</strong></td>
+          <td class="mono">${r.nis || "-"}</td>
+          <td>${r.rombel || "-"}</td>
+          <td>${r.os || "-"}</td>
+          <td>${r.materi || "-"}</td>
+          <td class="mono">${r.durasi || "-"}</td>
           <td><span class="predikat-badge p-${gradeLetterOf(r)}">${nilaiOf(r)} • ${gradeLetterOf(r)}</span></td>
           <td>${nilaiOf(r) >= (isFinalRec(r) ? KKM_FINAL : KKM) ? "LULUS" : "MENGULANG"}</td>
           <td>${r.synced ? "✔ Sheet" : "Lokal"}</td>
-          <td><button class="btn btn-reset" onclick="resetStudentData('${safeNis}')">Reset Siswa</button></td>
+          <td><button class="btn btn-reset" onclick="resetStudentData('${String(r.nis || "").replace(/[^A-Za-z0-9_.-]/g, "")}')">Reset Siswa</button></td>
         `;
         tbody.appendChild(tr);
       });
