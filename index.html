@@ -1090,7 +1090,7 @@
       <div id="authSignup" class="hidden">
         <h2 class="auth-h2">Buat Akun Siswa</h2>
         <p class="reg-desc">
-          Isi data diri Anda. <b>Username</b> terisi otomatis dari nama depan dan 3 digit terakhir NIS. Buat <b>password baru</b> sendiri: minimal 6 karakter dan kombinasi huruf, angka, dan simbol.
+          Isi data diri Anda, termasuk <b>email</b> aktif. <b>Username</b> terisi otomatis dari nama depan dan 3 digit terakhir NIS. Buat <b>password baru</b> sendiri: minimal 6 karakter dan kombinasi huruf, angka, dan simbol.
         </p>
         <form id="signupForm" class="form-grid" onsubmit="handleSignup(event)" autocomplete="off">
           <div class="form-group">
@@ -1108,6 +1108,10 @@
           <div class="form-group">
             <label for="suUser">Username (otomatis)</label>
             <input type="text" id="suUser" class="mono" placeholder="terisi otomatis" readonly />
+          </div>
+          <div class="form-group full">
+            <label for="suEmail">Email *</label>
+            <input type="email" id="suEmail" placeholder="Contoh: ahmad.fauzan@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false" required />
           </div>
           <div class="form-group">
             <label for="suPass">Password Baru *</label>
@@ -1292,6 +1296,24 @@
     </div>
   </div>
 
+  <!-- MODAL LENGKAPI EMAIL -->
+  <div id="emailModal" class="modal-backdrop hidden" style="display:none;">
+    <div class="admin-box" style="max-width:460px; padding:22px;">
+      <h3 style="font-size:17px; font-weight:800; margin-bottom:4px;">Lengkapi Email</h3>
+      <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">Akun Anda belum memiliki email. Isi email aktif Anda agar data terekap di Spreadsheet kelas.</p>
+      <label for="emEmail" style="font-size:12.5px;">Email</label>
+      <input type="email" id="emEmail" placeholder="Contoh: nama@gmail.com" autocomplete="email" autocapitalize="off" spellcheck="false" />
+      <div id="emPassWrap" class="hidden">
+        <label for="emPass" style="font-size:12.5px; display:block; margin-top:10px;">Password (konfirmasi)</label>
+        <input type="password" id="emPass" autocomplete="current-password" />
+      </div>
+      <div id="emMsg" class="auth-msg" role="alert"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
+        <button class="btn btn-primary" onclick="submitEmail()">Simpan Email</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL SERTIFIKAT DIGITAL -->
   <div id="certModal" class="modal-backdrop hidden">
     <div class="cert-modal-box">
@@ -1433,7 +1455,7 @@
           <div id="akunResetInfo" class="admin-card hidden" style="max-width:none; border-color:rgba(251,191,36,0.6);"></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Nama</th><th>NIS</th><th>Rombel</th><th>Username</th><th>Dibuat</th><th>Status</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>Nama</th><th>NIS</th><th>Rombel</th><th>Email</th><th>Username</th><th>Dibuat</th><th>Status</th><th>Aksi</th></tr></thead>
               <tbody id="akunTableBody"></tbody>
             </table>
           </div>
@@ -1485,7 +1507,7 @@
     if (lastRow <= 1) {
       return jsonResponse({ ok: true, records: [], resets: readResets() });
     }
-    var rows = sheet.getRange(1, 1, lastRow, 12).getValues();
+    var rows = sheet.getRange(1, 1, lastRow, 13).getValues();
     var headers = rows[0];
     var records = [];
     for (var i = 1; i < rows.length; i++) {
@@ -1507,7 +1529,7 @@ function doPost(e) {
     var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";
     var data = JSON.parse(raw);
 
-    if (data && /^(register|login|change_password|reset_password|delete_account)$/.test(String(data.action))) {
+    if (data && /^(register|login|change_password|reset_password|delete_account|set_email)$/.test(String(data.action))) {
       return handleAuth(data);
     }
 
@@ -1560,7 +1582,8 @@ function doPost(e) {
       serial,
       String(data.waktuMulai || ""),
       (data.nilai === undefined || data.nilai === "") ? "" : Number(data.nilai),
-      (data.lulus === true || data.lulus === "true") ? "LULUS" : (data.lulus === false || data.lulus === "false") ? "MENGULANG" : ""
+      (data.lulus === true || data.lulus === "true") ? "LULUS" : (data.lulus === false || data.lulus === "false") ? "MENGULANG" : "",
+      String(data.email || "")
     ]);
 
     return jsonResponse({ ok: true, serial: serial });
@@ -1576,7 +1599,7 @@ function getOrCreateSheet() {
   if (!sh) {
     sh = ss.insertSheet(sheetName);
   }
-  var headers = ["timestamp", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "serial", "waktuMulai", "nilai", "status"];
+  var headers = ["timestamp", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "serial", "waktuMulai", "nilai", "status", "email"];
   if (sh.getLastRow() === 0) {
     sh.appendRow(headers);
   } else {
@@ -1626,7 +1649,10 @@ function getAkunSheet() {
   var sh = ss.getSheetByName("Akun_Siswa");
   if (!sh) {
     sh = ss.insertSheet("Akun_Siswa");
-    sh.appendRow(["nis", "nama", "rombel", "username", "salt", "hash", "dibuat", "wajib_ganti"]);
+    sh.appendRow(["nis", "nama", "rombel", "username", "salt", "hash", "dibuat", "wajib_ganti", "email"]);
+  }
+  if (String(sh.getRange(1, 9).getValue()) !== "email") {
+    sh.getRange(1, 9).setValue("email");
   }
   return sh;
 }
@@ -1654,10 +1680,10 @@ function listAkun() {
   var sh = getAkunSheet();
   var n = sh.getLastRow();
   if (n <= 1) return [];
-  var v = sh.getRange(2, 1, n - 1, 8).getValues();
+  var v = sh.getRange(2, 1, n - 1, 9).getValues();
   var out = [];
   for (var i = 0; i < v.length; i++) {
-    out.push({ nis: String(v[i][0]), nama: String(v[i][1]), rombel: String(v[i][2]), username: String(v[i][3]), dibuat: String(v[i][6]), wajibGanti: String(v[i][7]) === "YA" });
+    out.push({ nis: String(v[i][0]), nama: String(v[i][1]), rombel: String(v[i][2]), username: String(v[i][3]), dibuat: String(v[i][6]), wajibGanti: String(v[i][7]) === "YA", email: String(v[i][8] || "") });
   }
   return out;
 }
@@ -1677,14 +1703,14 @@ function handleAuth(d) {
     }
     if (row) return jsonResponse({ v: 1, ok: false, error: "username_exists" });
     var salt = Utilities.getUuid().replace(/-/g, "");
-    sh.appendRow([String(d.nis), String(d.nama), String(d.rombel), user, salt, hashPw_(salt, String(d.password)), Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd-MM-yyyy HH:mm:ss"), ""]);
+    sh.appendRow([String(d.nis), String(d.nama), String(d.rombel), user, salt, hashPw_(salt, String(d.password)), Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd-MM-yyyy HH:mm:ss"), "", String(d.email || "").toLowerCase()]);
     return jsonResponse({ v: 1, ok: true });
   }
   if (!row) return jsonResponse({ v: 1, ok: false, error: "invalid" });
-  var r = sh.getRange(row, 1, 1, 8).getValues()[0];
+  var r = sh.getRange(row, 1, 1, 9).getValues()[0];
   if (a === "login") {
     if (hashPw_(String(r[4]), String(d.password)) !== String(r[5])) return jsonResponse({ v: 1, ok: false, error: "invalid" });
-    return jsonResponse({ v: 1, ok: true, akun: { nis: String(r[0]), nama: String(r[1]), rombel: String(r[2]), username: String(r[3]), mustChange: String(r[7]) === "YA" } });
+    return jsonResponse({ v: 1, ok: true, akun: { nis: String(r[0]), nama: String(r[1]), rombel: String(r[2]), username: String(r[3]), mustChange: String(r[7]) === "YA", email: String(r[8] || "") } });
   }
   if (a === "change_password") {
     if (hashPw_(String(r[4]), String(d.oldPassword)) !== String(r[5])) return jsonResponse({ v: 1, ok: false, error: "invalid" });
@@ -1695,6 +1721,11 @@ function handleAuth(d) {
   if (a === "reset_password") {
     var s3 = Utilities.getUuid().replace(/-/g, "");
     sh.getRange(row, 5, 1, 4).setValues([[s3, hashPw_(s3, String(d.newPassword)), r[6], "YA"]]);
+    return jsonResponse({ v: 1, ok: true });
+  }
+  if (a === "set_email") {
+    if (hashPw_(String(r[4]), String(d.password)) !== String(r[5])) return jsonResponse({ v: 1, ok: false, error: "invalid" });
+    sh.getRange(row, 9).setValue(String(d.email || "").toLowerCase());
     return jsonResponse({ v: 1, ok: true });
   }
   if (a === "delete_account") {
@@ -2444,11 +2475,13 @@ function jsonResponse(payload) {
       const nama = document.getElementById("suNama").value.trim().replace(/\s+/g, " ");
       const nis = document.getElementById("suNis").value.trim();
       const rombel = document.getElementById("suRombel").value.trim();
+      const email = document.getElementById("suEmail").value.trim().toLowerCase();
       const pw = document.getElementById("suPass").value, pw2 = document.getElementById("suPass2").value;
       const base = makeUsername(nama, nis);
       if (nama.length < 3) return msg("Nama lengkap minimal 3 karakter.");
       if (!/^\d{3,20}$/.test(nis)) return msg("NIS harus berupa angka (minimal 3 digit).");
       if (!rombel) return msg("Rombel wajib diisi.");
+      if (!isEmail(email)) return msg("Email tidak valid. Contoh penulisan: nama@gmail.com");
       if (!base) return msg("Nama depan harus mengandung huruf agar username dapat dibuat.");
       const chk = checkPassword(pw);
       if (!chk.ok) return msg("Password belum memenuhi syarat: minimal 6 karakter, kombinasi huruf, angka, dan simbol, tanpa spasi.");
@@ -2466,7 +2499,7 @@ function jsonResponse(payload) {
         for (let k = 0; k <= 10 && !ok; k++) {
           const cand = k === 0 ? base : base + letters[k - 1];
           if (accs[cand]) continue;
-          const srv = await authPost({ action: "register", nama, nis, rombel, username: cand, password: pw });
+          const srv = await authPost({ action: "register", nama, nis, rombel, email, username: cand, password: pw });
           if (srv === null) { username = cand; ok = true; break; }
           if (srv.ok && srv.v === 1) { username = cand; usedServer = true; ok = true; break; }
           if (srv.error === "nis_exists") return msg(`NIS ${nis} sudah terdaftar. Silakan login, atau minta admin mereset password.`);
@@ -2474,9 +2507,9 @@ function jsonResponse(payload) {
         }
         if (!ok) return msg("Username tidak dapat dibuat. Hubungi admin.");
         const salt = newSalt();
-        accs[username] = { nama, nis, rombel, username, salt, hash: hashPw(salt, pw), dibuat: formatDateTime(new Date()), mustChange: false };
+        accs[username] = { nama, nis, rombel, email, username, salt, hash: hashPw(salt, pw), dibuat: formatDateTime(new Date()), mustChange: false };
         saveAccounts(accs);
-        ["suNama", "suNis", "suRombel", "suUser", "suPass", "suPass2"].forEach(id => { document.getElementById(id).value = ""; });
+        ["suNama", "suNis", "suRombel", "suEmail", "suUser", "suPass", "suPass2"].forEach(id => { document.getElementById(id).value = ""; });
         showAuth("login");
         document.getElementById("lgUser").value = username;
         document.getElementById("lgPass").focus();
@@ -2489,12 +2522,15 @@ function jsonResponse(payload) {
       } finally { btn.disabled = false; btn.textContent = "Buat Akun"; }
     }
 
+    const isEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 120;
+    let sessionPw = "";
     const loginFails = {};
     function startSession(akun) {
-      studentData = { nama: akun.nama, nis: akun.nis, rombel: akun.rombel, username: akun.username, waktuMulai: formatDateTime(new Date()), mustChange: !!akun.mustChange };
+      studentData = { nama: akun.nama, nis: akun.nis, rombel: akun.rombel, email: akun.email || "", username: akun.username, waktuMulai: formatDateTime(new Date()), mustChange: !!akun.mustChange };
       localStorage.setItem(STORAGE_STUDENT, JSON.stringify(studentData));
       showCatalogView();
       if (studentData.mustChange) openPwModal(true);
+      else if (!studentData.email) openEmailModal();
     }
     async function handleLogin(e) {
       e.preventDefault();
@@ -2513,13 +2549,13 @@ function jsonResponse(payload) {
         if (srv && srv.ok && srv.akun) {
           akun = srv.akun;
           const salt = newSalt();
-          accs[akun.username] = { ...(accs[akun.username] || {}), nama: akun.nama, nis: akun.nis, rombel: akun.rombel, username: akun.username, salt, hash: hashPw(salt, pw), mustChange: !!akun.mustChange };
+          accs[akun.username] = { ...(accs[akun.username] || {}), nama: akun.nama, nis: akun.nis, rombel: akun.rombel, email: akun.email || (accs[akun.username] || {}).email || "", username: akun.username, salt, hash: hashPw(salt, pw), mustChange: !!akun.mustChange };
           saveAccounts(accs);
         } else if (srv && srv.error === "invalid") {
           reason = "invalid";
         } else {
           const a = accs[user];
-          if (a && hashPw(a.salt, pw) === a.hash) akun = { nama: a.nama, nis: a.nis, rombel: a.rombel, username: a.username, mustChange: !!a.mustChange };
+          if (a && hashPw(a.salt, pw) === a.hash) akun = { nama: a.nama, nis: a.nis, rombel: a.rombel, email: a.email || "", username: a.username, mustChange: !!a.mustChange };
           else if (getGasUrl() && !a) reason = "offline";
         }
         if (!akun) {
@@ -2528,10 +2564,40 @@ function jsonResponse(payload) {
           return msg(reason === "offline" ? "Server tidak dapat dihubungi dan akun tidak ditemukan di perangkat ini. Periksa koneksi internet." : "Username atau password salah.");
         }
         f.n = 0;
+        sessionPw = pw;
         document.getElementById("lgPass").value = "";
         setAuthMsg("lgMsg", "");
         startSession(akun);
       } finally { btn.disabled = false; btn.textContent = "Masuk ke Lab Maya →"; }
+    }
+
+    // ---- Lengkapi email (akun yang belum memiliki email) ----
+    function openEmailModal() {
+      if (!studentData || studentData.email) return;
+      document.getElementById("emEmail").value = "";
+      document.getElementById("emPass").value = "";
+      document.getElementById("emPassWrap").classList.toggle("hidden", !!sessionPw);
+      setAuthMsg("emMsg", "");
+      showModal("emailModal");
+      setTimeout(() => document.getElementById("emEmail").focus(), 60);
+    }
+    async function submitEmail() {
+      const msg = t => setAuthMsg("emMsg", t, false);
+      const email = document.getElementById("emEmail").value.trim().toLowerCase();
+      if (!isEmail(email)) return msg("Email tidak valid. Contoh penulisan: nama@gmail.com");
+      const pw = sessionPw || document.getElementById("emPass").value;
+      if (!pw) return msg("Isi password untuk konfirmasi.");
+      const user = studentData.username, accs = getAccounts(), a = accs[user];
+      const srv = await authPost({ action: "set_email", username: user, password: pw, email });
+      if (srv && srv.ok) { /* tersimpan di Spreadsheet */ }
+      else if (srv && srv.error === "invalid") return msg("Password salah.");
+      else if (!a || hashPw(a.salt, pw) !== a.hash) return msg(a ? "Password salah." : "Server tidak dapat dihubungi. Coba lagi saat terhubung ke internet.");
+      if (a) { accs[user] = { ...a, email }; saveAccounts(accs); }
+      studentData.email = email;
+      localStorage.setItem(STORAGE_STUDENT, JSON.stringify(studentData));
+      sessionPw = "";
+      hideModal("emailModal");
+      showToast(getGasUrl() && !(srv && srv.ok) ? "Email disimpan di perangkat ini (belum tersinkron ke Spreadsheet)." : "Email berhasil disimpan.");
     }
 
     // ---- Ganti password (siswa) ----
@@ -2565,7 +2631,7 @@ function jsonResponse(payload) {
         if (!a || hashPw(a.salt, o) !== a.hash) return msg(a ? "Password lama salah." : "Server tidak dapat dihubungi. Coba lagi saat terhubung ke internet.");
       }
       const salt = newSalt();
-      accs[user] = { ...(a || { nama: studentData.nama, nis: studentData.nis, rombel: studentData.rombel, username: user }), salt, hash: hashPw(salt, n), mustChange: false };
+      accs[user] = { ...(a || { nama: studentData.nama, nis: studentData.nis, rombel: studentData.rombel, email: studentData.email || "", username: user }), salt, hash: hashPw(salt, n), mustChange: false };
       saveAccounts(accs);
       studentData.mustChange = false;
       localStorage.setItem(STORAGE_STUDENT, JSON.stringify(studentData));
@@ -2584,7 +2650,7 @@ function jsonResponse(payload) {
     }
     async function renderAkunAdmin() {
       const tb = document.getElementById("akunTableBody");
-      tb.innerHTML = `<tr><td colspan="7" class="m" style="padding:14px;">Memuat daftar akun…</td></tr>`;
+      tb.innerHTML = `<tr><td colspan="8" class="m" style="padding:14px;">Memuat daftar akun…</td></tr>`;
       await serverStatus(true);
       const map = {};
       Object.values(getAccounts()).forEach(a => { map[a.username] = { ...a, lokal: true }; });
@@ -2595,15 +2661,15 @@ function jsonResponse(payload) {
           const res = await fetch(url + (url.includes("?") ? "&" : "?") + "akun=1");
           const d = await res.json();
           if (d && d.ok && d.v === 1 && Array.isArray(d.akun)) {
-            d.akun.forEach(a => { map[a.username] = { ...(map[a.username] || {}), nama: a.nama, nis: a.nis, rombel: a.rombel, username: a.username, dibuat: a.dibuat, mustChange: a.wajibGanti, server: true }; });
+            d.akun.forEach(a => { map[a.username] = { ...(map[a.username] || {}), nama: a.nama, nis: a.nis, rombel: a.rombel, email: a.email || "", username: a.username, dibuat: a.dibuat, mustChange: a.wajibGanti, server: true }; });
             info = "Terhubung ke Spreadsheet (sheet Akun_Siswa).";
           } else info = "Spreadsheet menolak permintaan. Pastikan Code.gs terbaru sudah di-deploy ulang.";
         } catch (err) { info = "Spreadsheet tidak dapat dihubungi. Menampilkan akun di perangkat ini."; }
       }
       document.getElementById("akunInfo").textContent = info;
       const q = (document.getElementById("akunSearch").value || "").trim().toLowerCase();
-      akunView = Object.values(map).filter(a => !q || [a.nama, a.nis, a.rombel, a.username].join(" ").toLowerCase().includes(q)).sort((x, y) => String(x.nama).localeCompare(String(y.nama)));
-      tb.innerHTML = akunView.length ? akunView.map((a, i) => `<tr><td>${escHtml(a.nama)}</td><td class="mono">${escHtml(a.nis)}</td><td>${escHtml(a.rombel)}</td><td class="mono">${escHtml(a.username)}</td><td>${escHtml(a.dibuat || "-")}</td><td>${a.server ? "✔ Sheet" : "Lokal"}${a.mustChange ? " • wajib ganti" : ""}</td><td><button class="btn btn-reset" onclick="adminResetPw(${i})">Reset Password</button> <button class="btn btn-reset" onclick="adminDeleteAkun(${i})">Hapus</button></td></tr>`).join("") : `<tr><td colspan="7" class="m" style="padding:14px;">Belum ada akun.</td></tr>`;
+      akunView = Object.values(map).filter(a => !q || [a.nama, a.nis, a.rombel, a.email || "", a.username].join(" ").toLowerCase().includes(q)).sort((x, y) => String(x.nama).localeCompare(String(y.nama)));
+      tb.innerHTML = akunView.length ? akunView.map((a, i) => `<tr><td>${escHtml(a.nama)}</td><td class="mono">${escHtml(a.nis)}</td><td>${escHtml(a.rombel)}</td><td>${escHtml(a.email || "-")}</td><td class="mono">${escHtml(a.username)}</td><td>${escHtml(a.dibuat || "-")}</td><td>${a.server ? "✔ Sheet" : "Lokal"}${a.mustChange ? " • wajib ganti" : ""}</td><td><button class="btn btn-reset" onclick="adminResetPw(${i})">Reset Password</button> <button class="btn btn-reset" onclick="adminDeleteAkun(${i})">Hapus</button></td></tr>`).join("") : `<tr><td colspan="8" class="m" style="padding:14px;">Belum ada akun.</td></tr>`;
     }
     async function adminResetPw(i) {
       const a = akunView[i];
@@ -2676,7 +2742,9 @@ function jsonResponse(payload) {
       const inp = document.getElementById("termInput");
       if (inp) inp.value = "";
       ["lgUser", "lgPass"].forEach(id => { document.getElementById(id).value = ""; });
+      sessionPw = "";
       hideModal("pwModal");
+      hideModal("emailModal");
 
       closeAdminModal();
       document.getElementById("viewCatalog").classList.add("hidden");
@@ -3436,6 +3504,7 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
         nama: studentData.nama,
         nis: studentData.nis,
         rombel: studentData.rombel,
+        email: studentData.email || "",
         os: "Final Test",
         moduleId: "FINAL",
         materi: "FINAL TEST",
@@ -3902,6 +3971,7 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
         nama: studentData.nama,
         nis: studentData.nis,
         rombel: studentData.rombel,
+        email: studentData.email || "",
         os: groupOf(mod.os).label,
         moduleId: mod.id,
         materi: mod.title,
@@ -4447,7 +4517,7 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
         showToast("Tidak ada data untuk diekspor.");
         return;
       }
-      const headers = ["timestamp", "waktuMulai", "nama", "nis", "rombel", "os", "materi", "durasi", "predikat", "nilai", "lulus", "serial"];
+      const headers = ["timestamp", "waktuMulai", "nama", "nis", "rombel", "email", "os", "materi", "durasi", "predikat", "nilai", "lulus", "serial"];
       const csvLines = [
         headers.join(","),
         ...rows.map(r => headers.map(h => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))
@@ -4492,6 +4562,7 @@ m||Perintah print MikroTik||Cocokkan perintah print MikroTik dengan informasi ya
           studentData = saved;
           showCatalogView();
           if (saved.mustChange) openPwModal(true);
+          else if (!saved.email) openEmailModal();
         }
       } catch {}
     })();
